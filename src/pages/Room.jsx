@@ -105,15 +105,14 @@ export default function Room() {
   };
 
   const connectToPeer = async (peerId) => {
-    if (peerConnections.current[peerId]) {
-      console.log("Already connected to peer:", peerId);
+    // ✅ Prevent duplicate connections
+    if (
+      peerConnections.current[peerId] ||
+      processingOffers.current.has(peerId)
+    ) {
+      console.log("⏭️ Already connecting to:", peerId);
       return;
     }
-
-    // if (processingOffers.current.has(peerId)) {
-    //   console.log("Already processing offer for:", peerId);
-    //   return;
-    // }
 
     processingOffers.current.add(peerId);
     console.log("🔗 Connecting to peer:", peerId);
@@ -196,23 +195,14 @@ export default function Room() {
     });
 
     socketRef.current.on("offer", async ({ from, offer }) => {
-      console.log("📥📥📥 OFFER RECEIVED from:", from);
-      // Allow answer even if peerConnections exists but not connected
-      if (
-        peerConnections.current[from] &&
-        peerConnections.current[from].connectionState === "connected"
-      ) {
-        console.log("Already connected to:", from);
+      // ✅ Prevent duplicate connections
+      if (peerConnections.current[from] || processingOffers.current.has(from)) {
+        console.log("⏭️ Already connecting to:", from);
         return;
       }
 
-      // if (processingOffers.current.has(from)) {
-      //   console.log("Already processing offer from:", from);
-      //   return;
-      // }
-
-      processingOffers.current.add(from);
       console.log("📥 Offer from:", from);
+      processingOffers.current.add(from);
 
       const pc = new RTCPeerConnection({ iceServers });
 
@@ -268,8 +258,6 @@ export default function Room() {
 
     socketRef.current.on("answer", async ({ from, answer }) => {
       console.log("📥 Answer from:", from);
-      console.log("📥📥📥 ANSWER RECEIVED from:", from);
-      console.log("📥 Answer data:", answer);
       const pc = peerConnections.current[from];
 
       if (!pc) {
