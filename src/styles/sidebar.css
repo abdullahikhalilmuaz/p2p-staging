@@ -1,0 +1,442 @@
+/* src/styles/sidebar.css */
+
+/* Hamburger button - hidden on desktop */
+.hamburger-btn {
+  display: none;
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 9001;
+  background: #14172b;
+  border: none;
+  color: #fff;
+  padding: 10px;
+  border-radius: 12px;
+  cursor: pointer;
+  font-size: 24px;
+  transition: all 0.2s ease;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.hamburger-btn:hover {
+  background: #1a1d3e;
+}
+
+/* Overlay for mobile */
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 8999;
+  backdrop-filter: blur(4px);
+}
+
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 97vh;
+  width: 260px;
+  flex-shrink: 0;
+  border-radius: 20px;
+  background: #14172b;
+  color: #fff;
+  padding: 22px 0;
+  display: flex;
+  flex-direction: column;
+  z-index: 9000;
+  font-family: "Inter", sans-serif;
+  margin: 10px;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.reports-icons-system {
+  color: orange;
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  padding: 0 22px;
+  margin-bottom: 32px;
+  color: #818cf8;
+}
+
+.sidebar-header h2 {
+  font-family: "Manrope", sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  margin-left: 10px;
+  color: #fff;
+  letter-spacing: -0.01em;
+}
+
+.sidebar-nav {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.sidebar-nav a,
+.nav-section-header {
+  display: flex;
+  align-items: center;
+  padding: 11px 22px;
+  color: #9497b0;
+  text-decoration: none;
+  transition: all 0.15s ease;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.sidebar-nav a:hover,
+.nav-section-header:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+}
+
+.sidebar-nav a.active {
+  background: rgba(99, 102, 241, 0.16);
+  color: #a5b4fc;
+  border-right: 3px solid #818cf8;
+  font-weight: 600;
+}
+
+.nav-section-header {
+  justify-content: flex-start;
+}
+
+.nav-section-header svg:first-child {
+  margin-right: 0;
+}
+
+.nav-section-header .reports-icon {
+  flex: 1;
+}
+
+.nav-section-header.open {
+  color: #fff;
+}
+
+.nav-section-items {
+  display: flex;
+  flex-direction: column;
+}
+
+.nav-section-items a {
+  padding-left: 40px;
+  font-size: 13.5px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sidebar-footer {
+  padding: 18px 22px 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.admin-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-user .avatar {
+  width: 38px;
+  height: 38px;
+  background: linear-gradient(135deg, #818cf8, #6366f1);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 16px;
+  color: #fff;
+}
+
+.admin-user p {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.admin-user small {
+  font-size: 12px;
+  color: #7c7f98;
+}
+
+/* ========================================== */
+/* SYSTEM STATUS - ADDED BELOW */
+/* ========================================== */
+
+.sidebar-system-status {
+  padding: 16px 22px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  margin-top: auto;
+}
+
+.status-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #7c7f98;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 12px;
+}
+
+.status-header svg {
+  color: #7c7f98;
+}
+
+.status-items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.status-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 0;
+}
+
+.status-item-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #d1d5db;
+  font-size: 13px;
+}
+
+.status-item-left svg {
+  color: #7c7f98;
+}
+
+.status-indicator {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.status-emoji {
+  font-size: 12px;
+}
+
+.status-label {
+  font-size: 11px;
+  color: #9ca3af;
+}
+
+.status-online .status-label {
+  color: #34d399;
+}
+
+.status-starting .status-label {
+  color: #fbbf24;
+}
+
+.status-sleeping .status-label {
+  color: #7c7f98;
+}
+
+.status-offline .status-label {
+  color: #f87171;
+}
+
+.wake-btn {
+  width: 100%;
+  padding: 7px 12px;
+  background: rgba(99, 102, 241, 0.12);
+  border: 1px solid rgba(99, 102, 241, 0.15);
+  border-radius: 8px;
+  color: #818cf8;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.3s ease;
+  font-family: "Inter", sans-serif;
+}
+
+.wake-btn:hover:not(:disabled) {
+  background: rgba(99, 102, 241, 0.2);
+  border-color: rgba(99, 102, 241, 0.3);
+  transform: translateY(-1px);
+}
+
+.wake-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+.wake-btn svg {
+  flex-shrink: 0;
+}
+
+.wake-btn .spinning {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Mobile adjustments for System Status */
+@media only screen and (max-width: 750px) {
+  .sidebar-system-status {
+    padding: 12px 20px;
+  }
+
+  .status-item-left {
+    font-size: 12px;
+  }
+
+  .status-label {
+    font-size: 10px;
+  }
+
+  .wake-btn {
+    font-size: 11px;
+    padding: 6px 10px;
+  }
+}
+
+/* ========================================== */
+/* ===== MOBILE RESPONSIVENESS ===== */
+/* ========================================== */
+
+@media only screen and (max-width: 750px) {
+  /* Show hamburger button */
+  .hamburger-btn {
+    display: flex;
+  }
+
+  /* Sidebar slides off-screen */
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    width: 280px;
+    border-radius: 0;
+    margin: 0;
+    transform: translateX(-100%);
+    padding-top: 20px;
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 4px 0 20px rgba(0, 0, 0, 0.3);
+  }
+
+  /* When open, slide in */
+  .sidebar.open {
+    transform: translateX(0);
+  }
+
+  /* Show overlay when sidebar is open */
+  .sidebar-overlay.show {
+    display: block;
+  }
+
+  /* Adjust header padding for mobile */
+  .sidebar-header {
+    padding: 0 20px;
+    margin-bottom: 24px;
+  }
+
+  /* Smaller text on mobile */
+  .sidebar-nav a,
+  .nav-section-header {
+    padding: 10px 20px;
+    font-size: 13px;
+  }
+
+  .nav-section-items a {
+    padding-left: 36px;
+    font-size: 12.5px;
+  }
+
+  .sidebar-footer {
+    padding: 14px 20px 4px;
+  }
+}
+
+/* For very small screens */
+@media only screen and (max-width: 380px) {
+  .sidebar {
+    width: 260px;
+  }
+}
+
+
+
+/* Add this inside the System Status section in sidebar.css */
+
+.status-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #7c7f98;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 12px;
+}
+
+.status-header svg {
+  color: #7c7f98;
+}
+
+/* NEW: Refresh button inside header */
+.status-refresh-btn {
+  margin-left: auto;
+  background: transparent;
+  border: none;
+  color: #7c7f98;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.status-refresh-btn:hover:not(:disabled) {
+  color: #818cf8;
+  background: rgba(99, 102, 241, 0.1);
+}
+
+.status-refresh-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.status-refresh-btn .spinning {
+  animation: spin 1s linear infinite;
+}

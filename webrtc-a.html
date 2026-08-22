@@ -1,0 +1,254 @@
+<!doctype html>
+<html>
+  <head>
+    <title>PeerLink - Sender</title>
+
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        max-width: 800px;
+        margin: 40px auto;
+        padding: 20px;
+      }
+
+      textarea {
+        width: 100%;
+        box-sizing: border-box;
+        margin: 10px 0;
+      }
+
+      button {
+        padding: 10px 18px;
+        margin: 5px 0;
+        cursor: pointer;
+      }
+
+      .box {
+        padding: 20px;
+        border: 1px solid #ddd;
+        border-radius: 10px;
+        margin-bottom: 20px;
+      }
+
+      #progressContainer {
+        display: none;
+        margin-top: 20px;
+      }
+
+      progress {
+        width: 100%;
+        height: 25px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h1>PeerLink — Sender</h1>
+
+    <div class="box">
+      <h2>1. Create Connection</h2>
+
+      <button id="create">Create Offer</button>
+
+      <textarea
+        id="offer"
+        rows="8"
+        placeholder="Copy this offer to the receiver..."
+      ></textarea>
+    </div>
+
+    <div class="box">
+      <h2>2. Connect Receiver</h2>
+
+      <textarea
+        id="answer"
+        rows="8"
+        placeholder="Paste receiver answer here..."
+      ></textarea>
+
+      <button id="connect">Connect</button>
+
+      <p id="connectionStatus">Not connected</p>
+    </div>
+
+    <div class="box">
+      <h2>3. Send File</h2>
+
+      <input type="file" id="fileInput" />
+
+      <br />
+
+      <button id="sendFile">Send File</button>
+
+      <div id="progressContainer">
+        <p id="progressText">Preparing...</p>
+
+        <progress id="progress" value="0" max="100"></progress>
+      </div>
+    </div>
+
+    <script>
+      let peer;
+      let channel;
+
+      const CHUNK_SIZE = 16 * 1024;
+
+      /*
+      CREATE PEER
+    */
+
+      document.getElementById("create").onclick = async () => {
+        peer = new RTCPeerConnection({
+          iceServers: [
+            {
+              urls: "stun:stun.l.google.com:19302",
+            },
+          ],
+        });
+
+        channel = peer.createDataChannel("file-transfer");
+
+        channel.binaryType = "arraybuffer";
+
+        channel.onopen = () => {
+          console.log("DATA CHANNEL OPEN");
+
+          document.getElementById("connectionStatus").textContent =
+            "Connected ✓";
+        };
+
+        channel.onclose = () => {
+          document.getElementById("connectionStatus").textContent =
+            "Disconnected";
+        };
+
+        /*
+        ICE CANDIDATES
+      */
+
+        peer.onicecandidate = () => {
+          if (!peer.localDescription) {
+            return;
+          }
+
+          document.getElementById("offer").value = JSON.stringify(
+            peer.localDescription,
+          );
+        };
+
+        /*
+        CREATE OFFER
+      */
+
+        const offer = await peer.createOffer();
+
+        await peer.setLocalDescription(offer);
+      };
+
+      /*
+      CONNECT TO RECEIVER
+    */
+
+      document.getElementById("connect").onclick = async () => {
+        const answerText = document.getElementById("answer").value;
+
+        const answer = JSON.parse(answerText);
+
+        await peer.setRemoteDescription(answer);
+      };
+
+      /*
+      SEND FILE
+    */
+
+      document.getElementById("sendFile").onclick = async () => {
+        if (!channel || channel.readyState !== "open") {
+          alert("Not connected");
+
+          return;
+        }
+
+        const file = document.getElementById("fileInput").files[0];
+
+        if (!file) {
+          alert("Select a file first");
+
+          return;
+        }
+
+        console.log("Sending:", file.name, file.size);
+
+        /*
+          SEND FILE METADATA
+        */
+
+        channel.send(
+          JSON.stringify({
+            type: "file-start",
+            name: file.name,
+            size: file.size,
+            mimeType: file.type,
+          }),
+        );
+
+        /*
+          SEND FILE CHUNKS
+        */
+
+        let offset = 0;
+
+        document.getElementById("progressContainer").style.display = "block";
+
+        while (offset < file.size) {
+          const chunk = file.slice(offset, offset + CHUNK_SIZE);
+
+          const buffer = await chunk.arrayBuffer();
+
+          channel.send(buffer);
+
+          offset += buffer.byteLength;
+
+          const percentage = Math.round((offset / file.size) * 100);
+
+          document.getElementById("progress").value = percentage;
+
+          document.getElementById("progressText").textContent =
+            `Sending... ${percentage}%`;
+
+          /*
+            Prevent overwhelming
+            the browser's WebRTC buffer.
+          */
+
+          if (channel.bufferedAmount > CHUNK_SIZE * 10) {
+            await new Promise((resolve) => {
+              const wait = () => {
+                if (channel.bufferedAmount <= CHUNK_SIZE * 5) {
+                  resolve();
+                } else {
+                  setTimeout(wait, 10);
+                }
+              };
+
+              wait();
+            });
+          }
+        }
+
+        /*
+          FILE COMPLETE
+        */
+
+        channel.send(
+          JSON.stringify({
+            type: "file-end",
+          }),
+        );
+
+        document.getElementById("progressText").textContent = "File sent ✓";
+
+        console.log("File sent");
+      };
+    </script>
+  </body>
+</html>

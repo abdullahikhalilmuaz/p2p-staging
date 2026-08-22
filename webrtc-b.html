@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>PeerLink - Receiver</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 20px;
+    }
+
+    textarea {
+      width: 100%;
+      box-sizing: border-box;
+      margin: 10px 0;
+    }
+
+    button {
+      padding: 10px 18px;
+      margin: 5px 0;
+      cursor: pointer;
+    }
+
+    .box {
+      padding: 20px;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+
+    #progressContainer {
+      display: none;
+      margin-top: 20px;
+    }
+
+    progress {
+      width: 100%;
+      height: 25px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>PeerLink — Receiver</h1>
+
+
+  <div class="box">
+
+    <h2>1. Receive Connection</h2>
+
+    <textarea
+      id="offer"
+      rows="8"
+      placeholder="Paste sender offer here..."
+    ></textarea>
+
+
+    <button id="create">
+      Create Answer
+    </button>
+
+
+    <textarea
+      id="answer"
+      rows="8"
+      placeholder="Copy this answer to sender..."
+    ></textarea>
+
+
+    <p id="connectionStatus">
+      Not connected
+    </p>
+
+  </div>
+
+
+  <div class="box">
+
+    <h2>Incoming File</h2>
+
+    <p id="fileName">
+      Waiting for file...
+    </p>
+
+
+    <div id="progressContainer">
+
+      <p id="progressText">
+        Receiving...
+      </p>
+
+
+      <progress
+        id="progress"
+        value="0"
+        max="100"
+      ></progress>
+
+    </div>
+
+
+    <button
+      id="download"
+      style="display:none"
+    >
+      Download File
+    </button>
+
+  </div>
+
+
+  <script>
+
+    let peer;
+    let channel;
+
+    let incomingFile = null;
+
+    let receivedChunks = [];
+
+    let receivedSize = 0;
+
+    let fileInfo = null;
+
+
+    /*
+      CREATE ANSWER
+    */
+
+    document.getElementById("create").onclick =
+      async () => {
+
+
+        peer = new RTCPeerConnection({
+  iceServers: [
+    {
+      urls: "stun:stun.l.google.com:19302"
+    }
+  ]
+});
+
+        /*
+          RECEIVE DATA CHANNEL
+        */
+
+        peer.ondatachannel = (event) => {
+
+          channel = event.channel;
+
+          channel.binaryType = "arraybuffer";
+
+
+          channel.onopen = () => {
+
+            console.log(
+              "DATA CHANNEL OPEN"
+            );
+
+
+            document.getElementById(
+              "connectionStatus"
+            ).textContent =
+              "Connected ✓";
+
+          };
+
+
+          channel.onclose = () => {
+
+            document.getElementById(
+              "connectionStatus"
+            ).textContent =
+              "Disconnected";
+
+          };
+
+
+          /*
+            RECEIVE DATA
+          */
+
+          channel.onmessage = (event) => {
+
+            handleIncomingData(
+              event.data
+            );
+
+          };
+
+        };
+
+
+        /*
+          ICE
+        */
+
+        peer.onicecandidate = () => {
+
+          if (!peer.localDescription) {
+            return;
+          }
+
+          document.getElementById(
+            "answer"
+          ).value =
+            JSON.stringify(
+              peer.localDescription
+            );
+
+        };
+
+
+        /*
+          GET OFFER
+        */
+
+        const offer =
+          JSON.parse(
+            document.getElementById(
+              "offer"
+            ).value
+          );
+
+
+        await peer.setRemoteDescription(
+          offer
+        );
+
+
+        /*
+          CREATE ANSWER
+        */
+
+        const answer =
+          await peer.createAnswer();
+
+
+        await peer.setLocalDescription(
+          answer
+        );
+
+      };
+
+
+    /*
+      HANDLE INCOMING DATA
+    */
+
+    function handleIncomingData(data) {
+
+
+      /*
+        METADATA
+      */
+
+      if (typeof data === "string") {
+
+        const message =
+          JSON.parse(data);
+
+
+        if (
+          message.type ===
+          "file-start"
+        ) {
+
+          fileInfo = message;
+
+          receivedChunks = [];
+
+          receivedSize = 0;
+
+
+          document.getElementById(
+            "fileName"
+          ).textContent =
+            `${message.name} (${formatBytes(message.size)})`;
+
+
+          document.getElementById(
+            "progressContainer"
+          ).style.display =
+            "block";
+
+
+          document.getElementById(
+            "download"
+          ).style.display =
+            "none";
+
+
+          return;
+
+        }
+
+
+        if (
+          message.type ===
+          "file-end"
+        ) {
+
+          finishFile();
+
+          return;
+
+        }
+
+      }
+
+
+      /*
+        FILE CHUNK
+      */
+
+      receivedChunks.push(data);
+
+      receivedSize +=
+        data.byteLength;
+
+
+      const percentage =
+        Math.round(
+          (receivedSize /
+            fileInfo.size) *
+          100
+        );
+
+
+      document.getElementById(
+        "progress"
+      ).value =
+        percentage;
+
+
+      document.getElementById(
+        "progressText"
+      ).textContent =
+        `Receiving... ${percentage}%`;
+
+    }
+
+
+    /*
+      FINISH FILE
+    */
+
+    function finishFile() {
+
+      incomingFile =
+        new Blob(
+          receivedChunks,
+          {
+            type: fileInfo.mimeType
+          }
+        );
+
+
+      document.getElementById(
+        "progress"
+      ).value = 100;
+
+
+      document.getElementById(
+        "progressText"
+      ).textContent =
+        "File received ✓";
+
+
+      document.getElementById(
+        "download"
+      ).style.display =
+        "inline-block";
+
+
+      document.getElementById(
+        "download"
+      ).onclick =
+        () => {
+
+          const url =
+            URL.createObjectURL(
+              incomingFile
+            );
+
+
+          const link =
+            document.createElement(
+              "a"
+            );
+
+
+          link.href = url;
+
+          link.download =
+            fileInfo.name;
+
+          link.click();
+
+
+          URL.revokeObjectURL(url);
+
+        };
+
+    }
+
+
+    /*
+      FORMAT FILE SIZE
+    */
+
+    function formatBytes(bytes) {
+
+      if (bytes === 0) {
+        return "0 Bytes";
+      }
+
+
+      const units = [
+        "Bytes",
+        "KB",
+        "MB",
+        "GB"
+      ];
+
+
+      const index =
+        Math.floor(
+          Math.log(bytes) /
+          Math.log(1024)
+        );
+
+
+      return (
+        parseFloat(
+          (
+            bytes /
+            Math.pow(1024, index)
+          ).toFixed(2)
+        ) +
+        " " +
+        units[index]
+      );
+
+    }
+
+  </script>
+
+</body>
+</html>
