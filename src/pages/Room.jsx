@@ -197,10 +197,11 @@ export default function Room() {
 
     socketRef.current.on("offer", async ({ from, offer }) => {
       console.log("📥📥📥 OFFER RECEIVED from:", from);
-      if (peerConnections.current[from]) {
-        console.log("Already connected to:", from);
-        return;
-      }
+      // Allow answer even if peerConnections exists but not connected
+if (peerConnections.current[from] && peerConnections.current[from].connectionState === "connected") {
+  console.log("Already connected to:", from);
+  return;
+}
 
       if (processingOffers.current.has(from)) {
         console.log("Already processing offer from:", from);
