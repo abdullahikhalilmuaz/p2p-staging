@@ -27,17 +27,15 @@ export default function Room() {
   const processingOffers = useRef(new Set());
 
   const iceServers = [
-    { urls: "stun:stun.l.google.com:19302" },
-    { urls: "stun:stun1.l.google.com:19302" },
     {
-      urls: "turn:turn.anyfirewall.com:443?transport=tcp",
-      username: "anyfirewall",
-      credential: "anyfirewall",
-    },
-    {
-      urls: "turn:turn.anyfirewall.com:443?transport=udp",
-      username: "anyfirewall",
-      credential: "anyfirewall",
+      urls: [
+        "stun:stun.cloudflare.com:3478",
+        "turn:turn.cloudflare.com:3478?transport=udp",
+        "turn:turn.cloudflare.com:80?transport=tcp",
+        "turn:turn.cloudflare.com:443?transport=tcp",
+      ],
+      username: "a46f7cbbd394d7b50f0227fe2afb40e1",
+      credential: "8e50396a8e5f1a5a188976dbe3969d00",
     },
   ];
 
