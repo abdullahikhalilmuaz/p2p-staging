@@ -110,10 +110,10 @@ export default function Room() {
       return;
     }
 
-    if (processingOffers.current.has(peerId)) {
-      console.log("Already processing offer for:", peerId);
-      return;
-    }
+    // if (processingOffers.current.has(peerId)) {
+    //   console.log("Already processing offer for:", peerId);
+    //   return;
+    // }
 
     processingOffers.current.add(peerId);
     console.log("🔗 Connecting to peer:", peerId);
@@ -198,15 +198,18 @@ export default function Room() {
     socketRef.current.on("offer", async ({ from, offer }) => {
       console.log("📥📥📥 OFFER RECEIVED from:", from);
       // Allow answer even if peerConnections exists but not connected
-if (peerConnections.current[from] && peerConnections.current[from].connectionState === "connected") {
-  console.log("Already connected to:", from);
-  return;
-}
-
-      if (processingOffers.current.has(from)) {
-        console.log("Already processing offer from:", from);
+      if (
+        peerConnections.current[from] &&
+        peerConnections.current[from].connectionState === "connected"
+      ) {
+        console.log("Already connected to:", from);
         return;
       }
+
+      // if (processingOffers.current.has(from)) {
+      //   console.log("Already processing offer from:", from);
+      //   return;
+      // }
 
       processingOffers.current.add(from);
       console.log("📥 Offer from:", from);
