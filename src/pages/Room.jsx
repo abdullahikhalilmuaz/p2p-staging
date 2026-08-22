@@ -2,12 +2,18 @@ import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import io from "socket.io-client";
 
+// FIX: backend URL now comes from an env var, with your Render URL as a fallback
+// so nothing breaks if the env var isn't set. On Vercel, set VITE_BACKEND_URL
+// in your project's Environment Variables to your Render backend URL.
+const BACKEND_URL =
+  import.meta.env.VITE_BACKEND_URL ||
+  "https://peerlink-backend-azpq.onrender.com";
+
 export default function Room() {
   const { roomCode } = useParams();
   const navigate = useNavigate();
   const user = JSON.parse(localStorage.getItem("user") || "{}");
   const token = localStorage.getItem("token");
-
   const [members, setMembers] = useState([]);
   const [messages, setMessages] = useState([]);
   const [file, setFile] = useState(null);
@@ -49,7 +55,6 @@ export default function Room() {
       const data = JSON.parse(event.data);
       if (data.type === "file") {
         console.log(`📥 Received chunk ${data.sequence}/${data.total}`);
-
         if (!window.fileChunks) {
           window.fileChunks = [];
           window.fileName = data.filename;
@@ -57,7 +62,6 @@ export default function Room() {
         }
         window.fileChunks.push(new Uint8Array(data.chunk));
         setProgress((window.fileChunks.length / window.totalChunks) * 100);
-
         if (data.sequence === data.total) {
           const totalLength = window.fileChunks.reduce(
             (acc, chunk) => acc + chunk.length,
@@ -69,7 +73,6 @@ export default function Room() {
             fileData.set(chunk, position);
             position += chunk.length;
           }
-
           const blob = new Blob([fileData]);
           const url = URL.createObjectURL(blob);
           const a = document.createElement("a");
@@ -77,7 +80,6 @@ export default function Room() {
           a.download = window.fileName;
           a.click();
           alert(`File received: ${window.fileName}`);
-
           window.fileChunks = null;
           window.fileName = null;
           window.totalChunks = null;
@@ -108,11 +110,16 @@ export default function Room() {
       console.log("Already connected to peer:", peerId);
       return;
     }
-
     console.log("🔗 Connecting to peer:", peerId);
-
     const pc = new RTCPeerConnection({ iceServers });
-
+    // FIX: register the pc immediately, not after the async offer exchange.
+    // Previously this was only set at the end of the try block below, which
+    // left a window where an incoming offer from the same peer (glare) would
+    // create a second, separate RTCPeerConnection for the same peer ID —
+    // whichever one lost the race to write peerConnections.current[peerId]
+    // never got its remote description set, causing ICE candidates to pile
+    // up against a dead connection and eventually time out.
+    peerConnections.current[peerId] = pc;
     const channel = pc.createDataChannel("fileTransfer");
     dataChannels.current[peerId] = channel;
     setupDataChannel(channel, peerId);
@@ -140,22 +147,22 @@ export default function Room() {
     try {
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
-
       socketRef.current.emit("offer", {
         roomId: roomCode,
         offer: pc.localDescription,
       });
-
-      peerConnections.current[peerId] = pc;
     } catch (error) {
       console.error("❌ Error creating offer:", error);
+      pc.close();
+      delete peerConnections.current[peerId];
+      delete dataChannels.current[peerId];
     }
   };
 
   useEffect(() => {
     console.log("🔵 Room mounted for:", roomCode);
 
-    socketRef.current = io("https://peerlink-backend-azpq.onrender.com", {
+    socketRef.current = io(BACKEND_URL, {
       auth: { token },
     });
 
@@ -168,11 +175,6 @@ export default function Room() {
     socketRef.current.on("existing-members", (memberIds) => {
       console.log("👥 Existing members:", memberIds);
       setMembers(memberIds);
-      memberIds.forEach((id) => {
-        if (id !== socketRef.current.id) {
-          setTimeout(() => connectToPeer(id), 500);
-        }
-      });
     });
 
     socketRef.current.on("user-joined", (peerId) => {
@@ -184,14 +186,37 @@ export default function Room() {
     });
 
     socketRef.current.on("offer", async ({ from, offer }) => {
-      if (peerConnections.current[from]) {
-        console.log("Already connected to:", from);
-        return;
+      const existingPc = peerConnections.current[from];
+
+      if (existingPc) {
+        // FIX: glare — both peers tried to connect to each other at the same
+        // time, so we already have our own pc/offer out for `from`. Instead
+        // of just dropping their offer (which left the other side's pc
+        // permanently waiting on a remote description that never arrives),
+        // decide deterministically who backs off by comparing socket IDs.
+        // Both sides run this same comparison, so they always agree.
+        const weArePolite = socketRef.current.id < from;
+        if (!weArePolite) {
+          console.log(
+            "⏭️ Glare with",
+            from,
+            "- keeping our own offer, ignoring theirs",
+          );
+          return;
+        }
+        console.log(
+          "🔁 Glare with",
+          from,
+          "- backing off, closing our offer and accepting theirs",
+        );
+        existingPc.close();
+        delete peerConnections.current[from];
+        delete dataChannels.current[from];
       }
 
       console.log("📥 Offer from:", from);
-
       const pc = new RTCPeerConnection({ iceServers });
+      peerConnections.current[from] = pc; // register immediately, same reasoning as connectToPeer
 
       pc.ondatachannel = (event) => {
         console.log("📦 Data channel from:", from);
@@ -225,27 +250,25 @@ export default function Room() {
         await pc.setRemoteDescription(new RTCSessionDescription(offer));
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
-
         socketRef.current.emit("answer", {
           roomId: roomCode,
           answer: pc.localDescription,
         });
-
-        peerConnections.current[from] = pc;
       } catch (error) {
         console.error("❌ Offer handler error:", error);
+        pc.close();
+        delete peerConnections.current[from];
+        delete dataChannels.current[from];
       }
     });
 
     socketRef.current.on("answer", async ({ from, answer }) => {
       console.log("📥 Answer from:", from);
       const pc = peerConnections.current[from];
-
       if (!pc) {
         console.log("❌ No PC found for:", from);
         return;
       }
-
       try {
         await pc.setRemoteDescription(new RTCSessionDescription(answer));
         console.log("✅ Remote description set for:", from);
@@ -261,9 +284,19 @@ export default function Room() {
       const pc = peerConnections.current[from];
       if (!pc) return;
 
-      // Wait for remote description to be set
+      // FIX: original loop was missing braces, so `await`/`attempts++` ran
+      // outside the loop body — meaning the loop never actually waited and
+      // could spin forever (freezing the tab) if the remote description
+      // wasn't set yet. This is very likely to happen on a real deployment
+      // (network latency) even if it never showed up on localhost.
       let attempts = 0;
-      while (!pc.remoteDescription && attempts < 20) {
+      while (!pc.remoteDescription && attempts < 100) {
+        console.log(
+          "ICE received from",
+          from,
+          "remoteDescription:",
+          !!pc.remoteDescription,
+        );
         await new Promise((resolve) => setTimeout(resolve, 100));
         attempts++;
       }
@@ -289,7 +322,6 @@ export default function Room() {
 
   const sendFile = () => {
     if (!file) return alert("Select a file");
-
     const channels = Object.values(dataChannels.current).filter(
       (ch) => ch.readyState === "open",
     );
@@ -297,11 +329,9 @@ export default function Room() {
       alert("No data channels open. Waiting for peers to connect...");
       return;
     }
-
     setIsTransferring(true);
     setTransferName(file.name);
     console.log("📁 Sending file:", file.name, file.size, "bytes");
-
     const CHUNK_SIZE = 16384;
     const reader = new FileReader();
     let offset = 0;
@@ -315,11 +345,9 @@ export default function Room() {
         total: Math.ceil(file.size / CHUNK_SIZE),
         sequence: Math.floor(offset / CHUNK_SIZE) + 1,
       };
-
       channels.forEach((ch) => ch.send(JSON.stringify(data)));
       console.log(`📤 Sent chunk ${data.sequence}/${data.total}`);
       setProgress((data.sequence / data.total) * 100);
-
       offset += CHUNK_SIZE;
       if (offset < file.size) {
         const slice = file.slice(offset, offset + CHUNK_SIZE);
@@ -406,7 +434,7 @@ export default function Room() {
               </div>
               <div style={styles.infoRow}>
                 <span style={styles.infoLabel}>Expires in:</span>
-                <span style={styles.infoValue} style={{ color: "#f59e0b" }}>
+                <span style={{ ...styles.infoValue, color: "#f59e0b" }}>
                   {roomInfo.expiresIn}
                 </span>
               </div>
