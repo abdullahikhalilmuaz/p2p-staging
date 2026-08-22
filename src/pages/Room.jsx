@@ -28,14 +28,20 @@ export default function Room() {
 
   const iceServers = [
     {
+      urls: "stun:jb-turn1.xirsys.com",
+    },
+    {
+      username:
+        "MjqyCxsmAcz0CQDjk2OZV30d7PIMzmD7KS9J9Zn7zb2mSobKu5gKNMQpON-zmRzQAAAAAGqJZ0BBYmR1bGxhaGk=",
+      credential: "2919622a-9e09-11f1-a3d0-b258a05ff34b",
       urls: [
-        "stun:stun.cloudflare.com:3478",
-        "turn:turn.cloudflare.com:3478?transport=udp",
-        "turn:turn.cloudflare.com:80?transport=tcp",
-        "turn:turn.cloudflare.com:443?transport=tcp",
+        "turn:jb-turn1.xirsys.com:80?transport=udp",
+        "turn:jb-turn1.xirsys.com:3478?transport=udp",
+        "turn:jb-turn1.xirsys.com:80?transport=tcp",
+        "turn:jb-turn1.xirsys.com:3478?transport=tcp",
+        "turns:jb-turn1.xirsys.com:443?transport=tcp",
+        "turns:jb-turn1.xirsys.com:5349?transport=tcp",
       ],
-      username: "a46f7cbbd394d7b50f0227fe2afb40e1",
-      credential: "8e50396a8e5f1a5a188976dbe3969d00",
     },
   ];
 
