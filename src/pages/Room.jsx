@@ -15,7 +15,7 @@ export default function Room() {
   const [connectedPeers, setConnectedPeers] = useState([]);
   const [isTransferring, setIsTransferring] = useState(false);
   const [transferName, setTransferName] = useState("");
-  const [roomInfo, setRoomInfo] = useState({
+  const [roomInfo] = useState({
     createdBy: user.name || "Muaz",
     createdAt: new Date().toLocaleString(),
     expiresIn: "23h 45m 10s",
@@ -45,7 +45,6 @@ export default function Room() {
     },
   ];
 
-  // Setup data channel
   const setupDataChannel = (channel, peerId) => {
     channel.onmessage = (event) => {
       const data = JSON.parse(event.data);
@@ -105,7 +104,6 @@ export default function Room() {
     };
   };
 
-  // Connect to peer
   const connectToPeer = async (peerId) => {
     if (peerConnections.current[peerId]) {
       console.log("Already connected to peer:", peerId);
@@ -179,11 +177,9 @@ export default function Room() {
       socketRef.current.emit("user-online", user.id);
     });
 
-    // Handle existing members
     socketRef.current.on("existing-members", (memberIds) => {
       console.log("👥 Existing members:", memberIds);
       setMembers(memberIds);
-      // Auto-connect to all existing members
       memberIds.forEach((id) => {
         if (id !== socketRef.current.id) {
           setTimeout(() => connectToPeer(id), 500);
@@ -191,19 +187,15 @@ export default function Room() {
       });
     });
 
-    // Handle new member joining
     socketRef.current.on("user-joined", (peerId) => {
       console.log("👤 New member joined:", peerId);
       setMembers((prev) => [...new Set([...prev, peerId])]);
-      // Auto-connect to new member
       if (peerId !== socketRef.current.id) {
         setTimeout(() => connectToPeer(peerId), 500);
       }
     });
 
-    // Offer handler - RECEIVER side
     socketRef.current.on("offer", async ({ from, offer }) => {
-      // Skip if already connected or processing
       if (peerConnections.current[from]) {
         console.log("Already connected to:", from);
         return;
@@ -252,13 +244,6 @@ export default function Room() {
       };
 
       try {
-        // Check if already has remote description
-        if (pc.remoteDescription) {
-          console.log("Already has remote description, ignoring");
-          processingOffers.current.delete(from);
-          return;
-        }
-
         await pc.setRemoteDescription(new RTCSessionDescription(offer));
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
@@ -276,7 +261,6 @@ export default function Room() {
       }
     });
 
-    // Answer handler - CALLER side
     socketRef.current.on("answer", async ({ from, answer }) => {
       console.log("📥 Answer from:", from);
       const pc = peerConnections.current[from];
@@ -286,33 +270,39 @@ export default function Room() {
         return;
       }
 
-      // Check if already has remote description
-      if (pc.remoteDescription) {
-        console.log("Already has remote description, ignoring");
-        return;
-      }
-
       try {
         await pc.setRemoteDescription(new RTCSessionDescription(answer));
         console.log("✅ Remote description set for:", from);
       } catch (error) {
         console.error("❌ Answer handler error:", error);
-        // Clean up failed connection
         pc.close();
         delete peerConnections.current[from];
         processingOffers.current.delete(from);
       }
     });
 
-    // ICE candidates
+    // FIXED: Wait for remote description before adding ICE candidates
     socketRef.current.on("ice-candidate", async ({ from, candidate }) => {
       const pc = peerConnections.current[from];
-      if (pc) {
-        try {
-          await pc.addIceCandidate(new RTCIceCandidate(candidate));
-        } catch (error) {
-          console.error("❌ ICE candidate error:", error);
-        }
+      if (!pc) return;
+
+      // Wait for remote description to be set
+      let attempts = 0;
+      while (!pc.remoteDescription && attempts < 20) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        attempts++;
+      }
+
+      if (!pc.remoteDescription) {
+        console.log("❌ Timeout waiting for remote description");
+        return;
+      }
+
+      try {
+        await pc.addIceCandidate(new RTCIceCandidate(candidate));
+        console.log("✅ ICE candidate added for:", from);
+      } catch (error) {
+        console.error("❌ ICE candidate error:", error);
       }
     });
 
@@ -323,7 +313,6 @@ export default function Room() {
     };
   }, [roomCode, token, user.id]);
 
-  // Send file with chunking
   const sendFile = () => {
     if (!file) return alert("Select a file");
 
@@ -384,7 +373,6 @@ export default function Room() {
 
   return (
     <div style={styles.container}>
-      {/* Header */}
       <div style={styles.header}>
         <div style={styles.headerLeft}>
           <Link to="/dashboard" style={styles.backBtn}>
@@ -404,9 +392,7 @@ export default function Room() {
       </div>
 
       <div style={styles.mainContent}>
-        {/* Left Panel - Members & Info */}
         <div style={styles.leftPanel}>
-          {/* Members */}
           <div style={styles.card}>
             <h3 style={styles.cardTitle}>Members ({members.length})</h3>
             <div style={styles.memberList}>
@@ -433,7 +419,6 @@ export default function Room() {
             </div>
           </div>
 
-          {/* Room Info */}
           <div style={styles.card}>
             <h3 style={styles.cardTitle}>Room Info</h3>
             <div style={styles.roomInfo}>
@@ -454,7 +439,6 @@ export default function Room() {
             </div>
           </div>
 
-          {/* Room Code */}
           <div style={styles.card}>
             <h3 style={styles.cardTitle}>Room Code</h3>
             <div style={styles.roomCodeDisplay}>
@@ -472,13 +456,10 @@ export default function Room() {
           </div>
         </div>
 
-        {/* Right Panel - Transfer & Chat */}
         <div style={styles.rightPanel}>
-          {/* Transfer Area */}
           <div style={{ ...styles.card, flex: 1 }}>
             <h3 style={styles.cardTitle}>Transfers</h3>
             <div style={styles.transferArea}>
-              {/* Drag & Drop Zone */}
               <div style={styles.dropZone}>
                 <div style={styles.dropIcon}>📤</div>
                 <p style={styles.dropText}>Drag & Drop files here</p>
@@ -493,7 +474,6 @@ export default function Room() {
                 />
               </div>
 
-              {/* Transfer Progress */}
               {isTransferring && (
                 <div style={styles.transferProgress}>
                   <div style={styles.progressHeader}>
@@ -510,7 +490,6 @@ export default function Room() {
                 </div>
               )}
 
-              {/* Send Button */}
               <button
                 onClick={sendFile}
                 disabled={!file || connectedPeers.length === 0}
@@ -523,7 +502,6 @@ export default function Room() {
             </div>
           </div>
 
-          {/* Chat */}
           <div style={{ ...styles.card, flex: 0.6 }}>
             <h3 style={styles.cardTitle}>Chat</h3>
             <div style={styles.chatArea}>
