@@ -24,7 +24,6 @@ export default function Room() {
   const socketRef = useRef();
   const peerConnections = useRef({});
   const dataChannels = useRef({});
-  const processingOffers = useRef(new Set());
 
   const iceServers = [
     {
@@ -105,16 +104,11 @@ export default function Room() {
   };
 
   const connectToPeer = async (peerId) => {
-    // ✅ Prevent duplicate connections
-    if (
-      peerConnections.current[peerId] ||
-      processingOffers.current.has(peerId)
-    ) {
-      console.log("⏭️ Already connecting to:", peerId);
+    if (peerConnections.current[peerId]) {
+      console.log("Already connected to peer:", peerId);
       return;
     }
 
-    processingOffers.current.add(peerId);
     console.log("🔗 Connecting to peer:", peerId);
 
     const pc = new RTCPeerConnection({ iceServers });
@@ -141,10 +135,6 @@ export default function Room() {
         console.log("✅ P2P connected with:", peerId);
         setConnectedPeers((prev) => [...new Set([...prev, peerId])]);
       }
-      if (pc.iceConnectionState === "failed") {
-        console.log("❌ ICE failed for:", peerId);
-        processingOffers.current.delete(peerId);
-      }
     };
 
     try {
@@ -159,7 +149,6 @@ export default function Room() {
       peerConnections.current[peerId] = pc;
     } catch (error) {
       console.error("❌ Error creating offer:", error);
-      processingOffers.current.delete(peerId);
     }
   };
 
@@ -195,14 +184,12 @@ export default function Room() {
     });
 
     socketRef.current.on("offer", async ({ from, offer }) => {
-      // ✅ Prevent duplicate connections
-      if (peerConnections.current[from] || processingOffers.current.has(from)) {
-        console.log("⏭️ Already connecting to:", from);
+      if (peerConnections.current[from]) {
+        console.log("Already connected to:", from);
         return;
       }
 
       console.log("📥 Offer from:", from);
-      processingOffers.current.add(from);
 
       const pc = new RTCPeerConnection({ iceServers });
 
@@ -232,10 +219,6 @@ export default function Room() {
           console.log("✅ P2P connected with:", from);
           setConnectedPeers((prev) => [...new Set([...prev, from])]);
         }
-        if (pc.iceConnectionState === "failed") {
-          console.log("❌ ICE failed for:", from);
-          processingOffers.current.delete(from);
-        }
       };
 
       try {
@@ -249,10 +232,8 @@ export default function Room() {
         });
 
         peerConnections.current[from] = pc;
-        processingOffers.current.delete(from);
       } catch (error) {
         console.error("❌ Offer handler error:", error);
-        processingOffers.current.delete(from);
       }
     });
 
@@ -272,11 +253,10 @@ export default function Room() {
         console.error("❌ Answer handler error:", error);
         pc.close();
         delete peerConnections.current[from];
-        processingOffers.current.delete(from);
       }
     });
 
-    // FIXED: Wait for remote description before adding ICE candidates
+    // Wait for remote description before adding ICE candidates
     socketRef.current.on("ice-candidate", async ({ from, candidate }) => {
       const pc = peerConnections.current[from];
       if (!pc) return;
@@ -304,7 +284,6 @@ export default function Room() {
     return () => {
       socketRef.current.disconnect();
       Object.values(peerConnections.current).forEach((pc) => pc.close());
-      processingOffers.current.clear();
     };
   }, [roomCode, token, user.id]);
 
