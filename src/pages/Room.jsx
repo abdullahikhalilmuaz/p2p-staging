@@ -196,6 +196,7 @@ export default function Room() {
     });
 
     socketRef.current.on("offer", async ({ from, offer }) => {
+      console.log("📥📥📥 OFFER RECEIVED from:", from);
       if (peerConnections.current[from]) {
         console.log("Already connected to:", from);
         return;
@@ -263,6 +264,8 @@ export default function Room() {
 
     socketRef.current.on("answer", async ({ from, answer }) => {
       console.log("📥 Answer from:", from);
+      console.log("📥📥📥 ANSWER RECEIVED from:", from);
+      console.log("📥 Answer data:", answer);
       const pc = peerConnections.current[from];
 
       if (!pc) {
