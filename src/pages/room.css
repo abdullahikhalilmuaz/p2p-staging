@@ -1,0 +1,91 @@
+/* room.css
+   Responsive overrides for Room.jsx
+
+   Room.jsx uses inline styles, so these rules use !important to win
+   against them. Each rule targets a real className added in Room.jsx
+   (room-page, room-header, room-main, etc.) rather than positional
+   selectors, so it stays correct even if the JSX is reordered.
+
+   Import this file once, e.g. in main.jsx / App.jsx:
+     import "./room.css";
+*/
+
+/* ---------- Tablet ---------- */
+@media (max-width: 900px) {
+  .room-page {
+    padding: 14px !important;
+  }
+
+  .room-header {
+    padding: 14px 16px !important;
+  }
+
+  .room-main {
+    gap: 16px !important;
+  }
+}
+
+/* ---------- Main breakpoint: stack sidebar under main panel ---------- */
+@media (max-width: 768px) {
+  .room-main {
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  .room-left-panel,
+  .room-right-panel {
+    width: 100% !important;
+  }
+
+  .room-title {
+    font-size: 20px !important;
+  }
+
+  .room-header {
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+  }
+
+  .room-header-left {
+    flex-wrap: wrap !important;
+    gap: 12px !important;
+  }
+}
+
+/* ---------- Small phones ---------- */
+@media (max-width: 480px) {
+  .room-page {
+    padding: 10px !important;
+  }
+
+  .room-header {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+  }
+
+  .room-member-item {
+    flex-wrap: wrap !important;
+    row-gap: 4px !important;
+  }
+
+  .room-code-display {
+    flex-wrap: wrap !important;
+  }
+
+  .room-dropzone {
+    padding: 18px !important;
+  }
+
+  .room-send-btn {
+    width: 100% !important;
+  }
+
+  .room-chat-input {
+    flex-wrap: wrap !important;
+  }
+
+  .room-chat-text-field {
+    width: 100% !important;
+    flex: 1 1 100% !important;
+  }
+}

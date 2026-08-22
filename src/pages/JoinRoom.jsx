@@ -156,8 +156,8 @@ const styles = {
   mainContainer: {
     maxWidth: "1100px",
     width: "100%",
-    display: "grid",
-    gridTemplateColumns: "1fr 1fr",
+    display: "flex",
+    flexDirection: "column",
     gap: "40px",
     alignItems: "center",
   },
@@ -373,6 +373,146 @@ styleSheet.textContent = `
     0% { top: 20%; }
     50% { top: 70%; }
     100% { top: 20%; }
+  }
+
+  @media (max-width: 992px) {
+    .mainContainer {
+      grid-template-columns: 1fr !important;
+      gap: 24px !important;
+    }
+    .formPanel {
+      order: 1 !important;
+    }
+    .scannerPanel {
+      order: 2 !important;
+    }
+    .scannerCard {
+      max-width: 100% !important;
+      padding: 24px !important;
+    }
+    .scannerFrame {
+      width: 200px !important;
+      height: 200px !important;
+    }
+    .scannerIcon {
+      font-size: 36px !important;
+    }
+    .scannerText {
+      font-size: 12px !important;
+    }
+    .title {
+      font-size: 28px !important;
+    }
+    .subtitle {
+      font-size: 14px !important;
+    }
+    .formPanel {
+      padding: 30px !important;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .container {
+      padding: 20px 12px !important;
+    }
+    .formPanel {
+      padding: 24px !important;
+    }
+    .title {
+      font-size: 24px !important;
+    }
+    .subtitle {
+      font-size: 13px !important;
+    }
+    .input {
+      font-size: 16px !important;
+      padding: 12px 14px !important;
+    }
+    .joinBtn, .scanBtn {
+      padding: 14px !important;
+      font-size: 14px !important;
+    }
+    .scannerFrame {
+      width: 180px !important;
+      height: 180px !important;
+    }
+    .scannerIcon {
+      font-size: 32px !important;
+    }
+    .scannerCard {
+      padding: 20px !important;
+    }
+    .scannerSubtext {
+      font-size: 12px !important;
+    }
+    .backLink {
+      font-size: 13px !important;
+    }
+    .dividerText {
+      font-size: 12px !important;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .container {
+      padding: 16px 10px !important;
+    }
+    .formPanel {
+      padding: 18px !important;
+      border-radius: 16px !important;
+    }
+    .title {
+      font-size: 20px !important;
+    }
+    .subtitle {
+      font-size: 12px !important;
+      margin-bottom: 20px !important;
+    }
+    .label {
+      font-size: 12px !important;
+    }
+    .input {
+      font-size: 14px !important;
+      padding: 10px 12px !important;
+      letter-spacing: 1px !important;
+    }
+    .joinBtn, .scanBtn {
+      padding: 12px !important;
+      font-size: 13px !important;
+    }
+    .scannerFrame {
+      width: 150px !important;
+      height: 150px !important;
+    }
+    .scannerIcon {
+      font-size: 28px !important;
+    }
+    .scannerText {
+      font-size: 11px !important;
+    }
+    .scannerCard {
+      padding: 16px !important;
+      border-radius: 16px !important;
+    }
+    .scannerSubtext {
+      font-size: 11px !important;
+      margin-top: 12px !important;
+    }
+    .scanIcon {
+      font-size: 16px !important;
+    }
+    .error {
+      font-size: 12px !important;
+    }
+    .backLink {
+      font-size: 12px !important;
+    }
+    .divider {
+      gap: 10px !important;
+    }
+    .dividerText {
+      font-size: 11px !important;
+    }
   }
 `;
 document.head.appendChild(styleSheet);

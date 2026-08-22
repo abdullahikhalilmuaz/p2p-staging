@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import io from "socket.io-client";
 import { api } from "../services/api";
 
 export default function Dashboard() {
   const navigate = useNavigate();
   const user = JSON.parse(localStorage.getItem("user") || "{}");
   const token = localStorage.getItem("token");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const [recentTransfers, setRecentTransfers] = useState([]);
   const [activeRooms, setActiveRooms] = useState([]);
@@ -68,28 +68,72 @@ export default function Dashboard() {
 
   return (
     <div style={styles.container}>
-      <aside style={styles.sidebar}>
+      {/* Hamburger Menu Button */}
+      <button
+        style={styles.menuBtn}
+        onClick={() => setSidebarOpen(!sidebarOpen)}
+        aria-label="Toggle sidebar"
+      >
+        {sidebarOpen ? "✕" : "☰"}
+      </button>
+
+      {/* Overlay */}
+      {sidebarOpen && (
+        <div style={styles.overlay} onClick={() => setSidebarOpen(false)} />
+      )}
+
+      {/* Sidebar */}
+      <aside
+        style={{
+          ...styles.sidebar,
+          transform: sidebarOpen ? "translateX(0)" : "translateX(-100%)",
+        }}
+      >
         <div style={styles.logo}>
           <span style={styles.logoIcon}>🔗</span>
           <span style={styles.logoText}>PeerLink</span>
         </div>
         <nav style={styles.sidebarNav}>
-          <Link to="/dashboard" style={styles.sidebarLinkActive}>
+          <Link
+            to="/dashboard"
+            style={styles.sidebarLinkActive}
+            onClick={() => setSidebarOpen(false)}
+          >
             Dashboard
           </Link>
-          <Link to="/create-room" style={styles.sidebarLink}>
+          <Link
+            to="/create-room"
+            style={styles.sidebarLink}
+            onClick={() => setSidebarOpen(false)}
+          >
             Create Room
           </Link>
-          <Link to="/join-room" style={styles.sidebarLink}>
+          <Link
+            to="/join-room"
+            style={styles.sidebarLink}
+            onClick={() => setSidebarOpen(false)}
+          >
             Join Room
           </Link>
-          <Link to="/my-rooms" style={styles.sidebarLink}>
+          <Link
+            to="/my-rooms"
+            style={styles.sidebarLink}
+            onClick={() => setSidebarOpen(false)}
+          >
             My Rooms
           </Link>
-          <Link to="/history" style={styles.sidebarLink}>
+          <Link
+            to="/history"
+            style={styles.sidebarLink}
+            onClick={() => setSidebarOpen(false)}
+          >
             History
           </Link>
-          <Link to="/profile" style={styles.sidebarLink}>
+          <Link
+            to="/profile"
+            style={styles.sidebarLink}
+            onClick={() => setSidebarOpen(false)}
+          >
             Profile
           </Link>
           <button
@@ -104,6 +148,7 @@ export default function Dashboard() {
         </nav>
       </aside>
 
+      {/* Main Content */}
       <main style={styles.main}>
         <header style={styles.header}>
           <div>
@@ -235,6 +280,32 @@ const styles = {
     color: "#ffffff",
     fontFamily: "Inter, sans-serif",
   },
+  menuBtn: {
+    display: "none",
+    position: "fixed",
+    top: "16px",
+    left: "16px",
+    zIndex: 1001,
+    background: "rgba(124, 58, 237, 0.2)",
+    border: "1px solid rgba(124, 58, 237, 0.3)",
+    color: "#ffffff",
+    fontSize: "22px",
+    padding: "8px 14px",
+    borderRadius: "10px",
+    cursor: "pointer",
+    backdropFilter: "blur(10px)",
+    transition: "all 0.3s",
+  },
+  overlay: {
+    position: "fixed",
+    top: 0,
+    left: 0,
+    width: "100%",
+    height: "100%",
+    background: "rgba(0,0,0,0.6)",
+    zIndex: 998,
+    backdropFilter: "blur(4px)",
+  },
   sidebar: {
     width: "240px",
     background: "rgba(255,255,255,0.03)",
@@ -245,6 +316,9 @@ const styles = {
     height: "100vh",
     top: 0,
     left: 0,
+    overflowY: "auto",
+    zIndex: 999,
+    transition: "transform 0.3s ease",
   },
   logo: {
     display: "flex",
@@ -283,19 +357,29 @@ const styles = {
     fontSize: "14px",
     cursor: "pointer",
     textAlign: "left",
+    width: "100%",
   },
-  main: { marginLeft: "240px", padding: "40px", flex: 1, maxWidth: "1200px" },
+  main: {
+    marginLeft: "240px",
+    padding: "40px",
+    flex: 1,
+    maxWidth: "1200px",
+    width: "100%",
+  },
   header: {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "flex-start",
     marginBottom: "40px",
+    flexWrap: "wrap",
+    gap: "12px",
   },
   title: {
     fontSize: "32px",
     fontWeight: "700",
     marginBottom: "8px",
     color: "#ffffff",
+    letterSpacing: "-0.5px",
   },
   welcome: { fontSize: "16px", color: "#94a3b8" },
   userName: { color: "#7C3AED", fontWeight: "600" },
@@ -306,6 +390,7 @@ const styles = {
     background: "rgba(255,255,255,0.05)",
     padding: "8px 16px",
     borderRadius: "50px",
+    border: "1px solid rgba(255,255,255,0.06)",
   },
   onlineDot: { color: "#10B981", fontSize: "12px" },
   onlineText: { fontSize: "14px", color: "#94a3b8" },
@@ -342,6 +427,7 @@ const styles = {
     fontSize: "14px",
     fontWeight: "600",
     cursor: "pointer",
+    transition: "transform 0.2s",
   },
   bottomSection: {
     display: "grid",
@@ -367,6 +453,8 @@ const styles = {
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: "16px",
+    flexWrap: "wrap",
+    gap: "8px",
   },
   sectionTitle: { fontSize: "18px", fontWeight: "600", color: "#ffffff" },
   viewAll: {
@@ -380,12 +468,13 @@ const styles = {
     display: "flex",
     alignItems: "center",
     gap: "12px",
-    padding: "12px",
+    padding: "12px 16px",
     borderRadius: "12px",
     background: "rgba(255,255,255,0.03)",
+    flexWrap: "wrap",
   },
   transferIcon: { fontSize: "24px" },
-  transferInfo: { flex: 1 },
+  transferInfo: { flex: 1, minWidth: "120px" },
   transferName: { fontSize: "14px", fontWeight: "500", color: "#ffffff" },
   transferDetails: { fontSize: "12px", color: "#64748b", marginTop: "2px" },
   transferStatus: { fontSize: "16px" },
@@ -396,14 +485,172 @@ const styles = {
     borderRadius: "12px",
     textDecoration: "none",
     border: "1px solid rgba(255,255,255,0.06)",
+    transition: "all 0.3s",
   },
   roomHeader: {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: "6px",
+    flexWrap: "wrap",
+    gap: "4px",
   },
   roomCode: { fontSize: "14px", fontWeight: "600", color: "#ffffff" },
   roomExpires: { fontSize: "12px", color: "#f59e0b" },
   roomMembers: { fontSize: "12px", color: "#64748b" },
 };
+
+// Mobile responsive styles using media queries
+const styleSheet = document.createElement("style");
+styleSheet.textContent = `
+  @media (max-width: 992px) {
+    .quickActions {
+      grid-template-columns: 1fr !important;
+    }
+    .bottomSection {
+      grid-template-columns: 1fr !important;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .menuBtn {
+      display: block !important;
+    }
+    .sidebar {
+      transform: translateX(-100%);
+      width: 280px !important;
+    }
+    .sidebar.open {
+      transform: translateX(0);
+    }
+    .main {
+      margin-left: 0 !important;
+      padding: 20px 16px !important;
+    }
+    .header {
+      flex-direction: column !important;
+      align-items: flex-start !important;
+      padding-top: 10px !important;
+    }
+    .title {
+      font-size: 26px !important;
+    }
+    .headerActions {
+      align-self: flex-start !important;
+    }
+    .actionCard {
+      padding: 24px !important;
+    }
+    .actionTitle {
+      font-size: 18px !important;
+    }
+    .actionIcon {
+      font-size: 32px !important;
+    }
+    .welcome {
+      font-size: 15px !important;
+    }
+    .recentTransfers, .activeRooms {
+      padding: 18px !important;
+    }
+    .transferItem {
+      padding: 10px 12px !important;
+    }
+    .roomCard {
+      padding: 14px !important;
+    }
+    .actionBtn {
+      padding: 8px 20px !important;
+      font-size: 13px !important;
+    }
+    .sectionTitle {
+      font-size: 16px !important;
+    }
+    .viewAll {
+      font-size: 13px !important;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .menuBtn {
+      top: 12px;
+      left: 12px;
+      font-size: 18px;
+      padding: 6px 12px;
+    }
+    .main {
+      padding: 16px 12px !important;
+    }
+    .title {
+      font-size: 22px !important;
+    }
+    .welcome {
+      font-size: 13px !important;
+    }
+    .headerActions {
+      padding: 6px 12px !important;
+    }
+    .onlineText {
+      font-size: 12px !important;
+    }
+    .actionCard {
+      padding: 18px !important;
+    }
+    .actionIcon {
+      font-size: 28px !important;
+    }
+    .actionTitle {
+      font-size: 16px !important;
+    }
+    .actionDesc {
+      font-size: 13px !important;
+    }
+    .actionBtn {
+      padding: 6px 16px !important;
+      font-size: 12px !important;
+    }
+    .recentTransfers, .activeRooms {
+      padding: 14px !important;
+      border-radius: 16px !important;
+    }
+    .transferItem {
+      padding: 8px 10px !important;
+      gap: 8px !important;
+    }
+    .transferName {
+      font-size: 13px !important;
+    }
+    .transferDetails {
+      font-size: 11px !important;
+    }
+    .transferIcon {
+      font-size: 18px !important;
+    }
+    .transferStatus {
+      font-size: 14px !important;
+    }
+    .roomCard {
+      padding: 12px !important;
+    }
+    .roomCode {
+      font-size: 13px !important;
+    }
+    .roomExpires {
+      font-size: 11px !important;
+    }
+    .roomMembers {
+      font-size: 11px !important;
+    }
+    .sectionTitle {
+      font-size: 15px !important;
+    }
+    .viewAll {
+      font-size: 12px !important;
+    }
+    .logoutBtn {
+      font-size: 13px !important;
+      padding: 10px 14px !important;
+    }
+  }
+`;
+document.head.appendChild(styleSheet);

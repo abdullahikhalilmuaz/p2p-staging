@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api } from "../services/api";
 
 export default function Profile() {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [user, setUser] = useState({ name: "", email: "" });
   const [darkMode, setDarkMode] = useState(true);
   const [notifications, setNotifications] = useState(true);
@@ -34,28 +35,72 @@ export default function Profile() {
 
   return (
     <div style={styles.container}>
-      <div style={styles.sidebar}>
+      {/* Hamburger Menu Button */}
+      <button
+        style={styles.menuBtn}
+        onClick={() => setSidebarOpen(!sidebarOpen)}
+        aria-label="Toggle sidebar"
+      >
+        {sidebarOpen ? "✕" : "☰"}
+      </button>
+
+      {/* Overlay */}
+      {sidebarOpen && (
+        <div style={styles.overlay} onClick={() => setSidebarOpen(false)} />
+      )}
+
+      {/* Sidebar */}
+      <div
+        style={{
+          ...styles.sidebar,
+          transform: sidebarOpen ? "translateX(0)" : "translateX(-100%)",
+        }}
+      >
         <div style={styles.logo}>
           <span style={styles.logoIcon}>🔗</span>
           <span style={styles.logoText}>PeerLink</span>
         </div>
         <nav style={styles.sidebarNav}>
-          <Link to="/dashboard" style={styles.sidebarLink}>
+          <Link
+            to="/dashboard"
+            style={styles.sidebarLink}
+            onClick={() => setSidebarOpen(false)}
+          >
             Dashboard
           </Link>
-          <Link to="/create-room" style={styles.sidebarLink}>
+          <Link
+            to="/create-room"
+            style={styles.sidebarLink}
+            onClick={() => setSidebarOpen(false)}
+          >
             Create Room
           </Link>
-          <Link to="/join-room" style={styles.sidebarLink}>
+          <Link
+            to="/join-room"
+            style={styles.sidebarLink}
+            onClick={() => setSidebarOpen(false)}
+          >
             Join Room
           </Link>
-          <Link to="/my-rooms" style={styles.sidebarLink}>
+          <Link
+            to="/my-rooms"
+            style={styles.sidebarLink}
+            onClick={() => setSidebarOpen(false)}
+          >
             My Rooms
           </Link>
-          <Link to="/history" style={styles.sidebarLink}>
+          <Link
+            to="/history"
+            style={styles.sidebarLink}
+            onClick={() => setSidebarOpen(false)}
+          >
             History
           </Link>
-          <Link to="/profile" style={styles.sidebarLinkActive}>
+          <Link
+            to="/profile"
+            style={styles.sidebarLinkActive}
+            onClick={() => setSidebarOpen(false)}
+          >
             Profile
           </Link>
           <button
@@ -70,6 +115,7 @@ export default function Profile() {
         </nav>
       </div>
 
+      {/* Main Content */}
       <main style={styles.main}>
         <header style={styles.header}>
           <div>
@@ -225,6 +271,31 @@ const styles = {
     color: "#ffffff",
     fontFamily: "Inter, sans-serif",
   },
+  menuBtn: {
+    display: "none",
+    position: "fixed",
+    top: "16px",
+    left: "16px",
+    zIndex: 1001,
+    background: "rgba(124, 58, 237, 0.2)",
+    border: "1px solid rgba(124, 58, 237, 0.3)",
+    color: "#ffffff",
+    fontSize: "22px",
+    padding: "8px 14px",
+    borderRadius: "10px",
+    cursor: "pointer",
+    backdropFilter: "blur(10px)",
+  },
+  overlay: {
+    position: "fixed",
+    top: 0,
+    left: 0,
+    width: "100%",
+    height: "100%",
+    background: "rgba(0,0,0,0.6)",
+    zIndex: 998,
+    backdropFilter: "blur(4px)",
+  },
   sidebar: {
     width: "240px",
     background: "rgba(255,255,255,0.03)",
@@ -235,6 +306,9 @@ const styles = {
     height: "100vh",
     top: 0,
     left: 0,
+    overflowY: "auto",
+    zIndex: 999,
+    transition: "transform 0.3s ease",
   },
   logo: {
     display: "flex",
@@ -272,13 +346,22 @@ const styles = {
     fontSize: "14px",
     cursor: "pointer",
     textAlign: "left",
+    width: "100%",
   },
-  main: { marginLeft: "240px", padding: "40px", flex: 1, maxWidth: "1200px" },
+  main: {
+    marginLeft: "240px",
+    padding: "40px",
+    flex: 1,
+    maxWidth: "1200px",
+    width: "100%",
+  },
   header: {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: "30px",
+    flexWrap: "wrap",
+    gap: "12px",
   },
   title: {
     fontSize: "32px",
@@ -390,3 +473,166 @@ const styles = {
   storageUsed: { color: "#e2e8f0" },
   storageTotal: { color: "#64748b" },
 };
+
+// Mobile responsive styles
+const styleSheet = document.createElement("style");
+styleSheet.textContent = `
+  @media (max-width: 992px) {
+    .profileGrid {
+      grid-template-columns: 1fr !important;
+    }
+    .profileGrid .card:last-child {
+      grid-column: 1 !important;
+    }
+    .title {
+      font-size: 28px !important;
+    }
+    .subtitle {
+      font-size: 14px !important;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .menuBtn {
+      display: block !important;
+    }
+    .sidebar {
+      transform: translateX(-100%);
+      width: 280px !important;
+    }
+    .sidebar.open {
+      transform: translateX(0);
+    }
+    .main {
+      margin-left: 0 !important;
+      padding: 20px 16px !important;
+    }
+    .header {
+      flex-direction: column !important;
+      align-items: flex-start !important;
+      padding-top: 10px !important;
+    }
+    .title {
+      font-size: 24px !important;
+    }
+    .subtitle {
+      font-size: 13px !important;
+    }
+    .statusBadge {
+      align-self: flex-start !important;
+    }
+    .card {
+      padding: 18px !important;
+    }
+    .cardTitle {
+      font-size: 16px !important;
+    }
+    .profileGrid {
+      gap: 16px !important;
+    }
+    .input {
+      font-size: 13px !important;
+      padding: 8px 12px !important;
+    }
+    .saveBtn {
+      font-size: 13px !important;
+      padding: 10px !important;
+    }
+    .preferenceLabel {
+      font-size: 13px !important;
+    }
+    .preferenceDesc {
+      font-size: 11px !important;
+    }
+    .storageInfo {
+      font-size: 13px !important;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .menuBtn {
+      top: 12px;
+      left: 12px;
+      font-size: 18px;
+      padding: 6px 12px;
+    }
+    .main {
+      padding: 16px 12px !important;
+    }
+    .title {
+      font-size: 20px !important;
+    }
+    .subtitle {
+      font-size: 12px !important;
+    }
+    .statusBadge {
+      padding: 4px 12px !important;
+    }
+    .statusText {
+      font-size: 12px !important;
+    }
+    .onlineDot {
+      font-size: 10px !important;
+    }
+    .card {
+      padding: 14px !important;
+      border-radius: 14px !important;
+    }
+    .cardTitle {
+      font-size: 15px !important;
+      margin-bottom: 14px !important;
+    }
+    .formGroup {
+      margin-bottom: 12px !important;
+    }
+    .label {
+      font-size: 12px !important;
+    }
+    .input {
+      font-size: 12px !important;
+      padding: 8px 10px !important;
+    }
+    .saveBtn {
+      font-size: 12px !important;
+      padding: 8px !important;
+    }
+    .preferenceItem {
+      padding: 10px 0 !important;
+    }
+    .preferenceLabel {
+      font-size: 12px !important;
+    }
+    .preferenceDesc {
+      font-size: 10px !important;
+    }
+    .toggle {
+      width: 40px !important;
+      height: 22px !important;
+    }
+    .storageInfo {
+      font-size: 12px !important;
+    }
+    .storageBar {
+      height: 6px !important;
+    }
+    .sidebar {
+      width: 260px !important;
+      padding: 20px 16px !important;
+    }
+    .logoText {
+      font-size: 18px !important;
+    }
+    .logoIcon {
+      font-size: 22px !important;
+    }
+    .sidebarLink, .sidebarLinkActive {
+      font-size: 13px !important;
+      padding: 10px 14px !important;
+    }
+    .logoutBtn {
+      font-size: 13px !important;
+      padding: 10px 14px !important;
+    }
+  }
+`;
+document.head.appendChild(styleSheet);

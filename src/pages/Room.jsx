@@ -374,14 +374,49 @@ export default function Room() {
   };
 
   return (
-    <div style={styles.container}>
-      <div style={styles.header}>
-        <div style={styles.headerLeft}>
+    <div style={styles.container} className="room-page">
+      <style>{`
+        @media (max-width: 900px) {
+          .room-page { padding: 14px !important; }
+          .room-header { padding: 14px 16px !important; }
+          .room-main { gap: 16px !important; }
+        }
+        @media (max-width: 768px) {
+          .room-main {
+            display: flex !important;
+            flex-direction: column !important;
+          }
+          .room-left-panel,
+          .room-right-panel {
+            width: 100% !important;
+          }
+          .room-title { font-size: 20px !important; }
+          .room-header { flex-wrap: wrap !important; gap: 10px !important; }
+          .room-header-left { flex-wrap: wrap !important; gap: 12px !important; }
+        }
+        @media (max-width: 480px) {
+          .room-page { padding: 10px !important; }
+          .room-header {
+            flex-direction: column !important;
+            align-items: flex-start !important;
+          }
+          .room-member-item { flex-wrap: wrap !important; row-gap: 4px !important; }
+          .room-code-display { flex-wrap: wrap !important; }
+          .room-dropzone { padding: 18px !important; }
+          .room-send-btn { width: 100% !important; }
+          .room-chat-input { flex-wrap: wrap !important; }
+          .room-chat-text-field { width: 100% !important; flex: 1 1 100% !important; }
+        }
+      `}</style>
+      <div style={styles.header} className="room-header">
+        <div style={styles.headerLeft} className="room-header-left">
           <Link to="/dashboard" style={styles.backBtn}>
             ← Back
           </Link>
           <div>
-            <h1 style={styles.roomTitle}>Room: {roomCode}</h1>
+            <h1 style={styles.roomTitle} className="room-title">
+              Room: {roomCode}
+            </h1>
             <p style={styles.roomSubtitle}>
               End-to-end encrypted • {members.length} members
             </p>
@@ -393,12 +428,12 @@ export default function Room() {
         </div>
       </div>
 
-      <div style={styles.mainContent}>
-        <div style={styles.leftPanel}>
+      <div style={styles.mainContent} className="room-main">
+        <div style={styles.leftPanel} className="room-left-panel">
           <div style={styles.card}>
             <h3 style={styles.cardTitle}>Members ({members.length})</h3>
             <div style={styles.memberList}>
-              <div style={styles.memberItem}>
+              <div style={styles.memberItem} className="room-member-item">
                 <span style={styles.memberStatus}>●</span>
                 <span style={styles.memberName}>{user.name || "Muaz"}</span>
                 <span style={styles.memberBadge}>You</span>
@@ -407,7 +442,11 @@ export default function Room() {
               {members
                 .filter((id) => id !== socketRef.current?.id)
                 .map((id, index) => (
-                  <div key={id} style={styles.memberItem}>
+                  <div
+                    key={id}
+                    style={styles.memberItem}
+                    className="room-member-item"
+                  >
                     <span style={styles.memberStatus}>
                       {connectedPeers.includes(id) ? "●" : "○"}
                     </span>
@@ -443,7 +482,7 @@ export default function Room() {
 
           <div style={styles.card}>
             <h3 style={styles.cardTitle}>Room Code</h3>
-            <div style={styles.roomCodeDisplay}>
+            <div style={styles.roomCodeDisplay} className="room-code-display">
               <span style={styles.roomCodeText}>{roomCode}</span>
               <button
                 style={styles.copyBtn}
@@ -458,11 +497,11 @@ export default function Room() {
           </div>
         </div>
 
-        <div style={styles.rightPanel}>
+        <div style={styles.rightPanel} className="room-right-panel">
           <div style={{ ...styles.card, flex: 1 }}>
             <h3 style={styles.cardTitle}>Transfers</h3>
             <div style={styles.transferArea}>
-              <div style={styles.dropZone}>
+              <div style={styles.dropZone} className="room-dropzone">
                 <div style={styles.dropIcon}>📤</div>
                 <p style={styles.dropText}>Drag & Drop files here</p>
                 <p style={styles.dropSubtext}>or click to browse</p>
@@ -496,6 +535,7 @@ export default function Room() {
                 onClick={sendFile}
                 disabled={!file || connectedPeers.length === 0}
                 style={styles.sendBtn}
+                className="room-send-btn"
               >
                 {connectedPeers.length === 0
                   ? "Waiting for peers..."
@@ -514,13 +554,14 @@ export default function Room() {
                   </div>
                 ))}
               </div>
-              <div style={styles.chatInput}>
+              <div style={styles.chatInput} className="room-chat-input">
                 <input
                   onKeyPress={(e) =>
                     e.key === "Enter" && sendMessage(e.target.value)
                   }
                   placeholder="Type a message..."
                   style={styles.chatTextField}
+                  className="room-chat-text-field"
                 />
                 <button
                   onClick={() => {
