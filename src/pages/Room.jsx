@@ -154,7 +154,7 @@ export default function Room() {
   useEffect(() => {
     console.log("🔵 Room mounted for:", roomCode);
 
-    socketRef.current = io("http://localhost:5000", {
+    socketRef.current = io("https://peerlink-backend-azpq.onrender.com", {
       auth: { token },
     });
 
