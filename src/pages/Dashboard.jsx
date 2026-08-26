@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../services/api";
+import "../styles/dashboard.css";
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -67,10 +68,11 @@ export default function Dashboard() {
   const handleJoinRoom = () => navigate("/join-room");
 
   return (
-    <div style={styles.container}>
+    <div style={styles.container} className="dashboard-container">
       {/* Hamburger Menu Button */}
       <button
         style={styles.menuBtn}
+        className="menu-btn"
         onClick={() => setSidebarOpen(!sidebarOpen)}
         aria-label="Toggle sidebar"
       >
@@ -79,7 +81,11 @@ export default function Dashboard() {
 
       {/* Overlay */}
       {sidebarOpen && (
-        <div style={styles.overlay} onClick={() => setSidebarOpen(false)} />
+        <div
+          style={styles.overlay}
+          className="sidebar-overlay"
+          onClick={() => setSidebarOpen(false)}
+        />
       )}
 
       {/* Sidebar */}
@@ -88,8 +94,9 @@ export default function Dashboard() {
           ...styles.sidebar,
           transform: sidebarOpen ? "translateX(0)" : "translateX(-100%)",
         }}
+        className={`sidebar${sidebarOpen ? " open" : ""}`}
       >
-        <div style={styles.logo}>
+        <div style={styles.logo} className="logo">
           <span style={styles.logoIcon}>🔗</span>
           <span style={styles.logoText}>PeerLink</span>
         </div>
@@ -138,6 +145,7 @@ export default function Dashboard() {
           </Link>
           <button
             style={styles.logoutBtn}
+            className="logout-btn"
             onClick={() => {
               localStorage.clear();
               navigate("/login");
@@ -149,46 +157,72 @@ export default function Dashboard() {
       </aside>
 
       {/* Main Content */}
-      <main style={styles.main}>
-        <header style={styles.header}>
+      <main style={styles.main} className="main-dashboard-container">
+        <header style={styles.header} className="dashboard-header">
           <div>
-            <h1 style={styles.title}>Dashboard</h1>
-            <p style={styles.welcome}>
+            <h1 style={styles.title} className="title">
+              Dashboard
+            </h1>
+            <p style={styles.welcome} className="welcome">
               Welcome back,{" "}
               <span style={styles.userName}>{user.name || "User"}!</span> Ready
               to transfer files securely?
             </p>
           </div>
-          <div style={styles.headerActions}>
+          <div style={styles.headerActions} className="header-actions">
             <span style={styles.onlineDot}>●</span>
-            <span style={styles.onlineText}>{user.name || "User"}</span>
+            <span style={styles.onlineText} className="online-text">
+              {user.name || "User"}
+            </span>
           </div>
         </header>
 
-        <div style={styles.quickActions}>
-          <div style={styles.actionCard} onClick={handleCreateRoom}>
-            <div style={styles.actionIcon}>📁</div>
-            <h3 style={styles.actionTitle}>Create Room</h3>
-            <p style={styles.actionDesc}>
+        <div style={styles.quickActions} className="quick-actions">
+          <div
+            style={styles.actionCard}
+            className="action-card"
+            onClick={handleCreateRoom}
+          >
+            <div style={styles.actionIcon} className="action-icon">
+              📁
+            </div>
+            <h3 style={styles.actionTitle} className="action-title">
+              Create Room
+            </h3>
+            <p style={styles.actionDesc} className="action-desc">
               Create a new transfer room and invite others.
             </p>
-            <button style={styles.actionBtn}>Create Room</button>
+            <button style={styles.actionBtn} className="action-btn">
+              Create Room
+            </button>
           </div>
-          <div style={styles.actionCard} onClick={handleJoinRoom}>
-            <div style={styles.actionIcon}>🚪</div>
-            <h3 style={styles.actionTitle}>Join Room</h3>
-            <p style={styles.actionDesc}>
+          <div
+            style={styles.actionCard}
+            className="action-card"
+            onClick={handleJoinRoom}
+          >
+            <div style={styles.actionIcon} className="action-icon">
+              🚪
+            </div>
+            <h3 style={styles.actionTitle} className="action-title">
+              Join Room
+            </h3>
+            <p style={styles.actionDesc} className="action-desc">
               Join an existing room using a room code or QR code.
             </p>
-            <button style={styles.actionBtn}>Join Room</button>
+            <button style={styles.actionBtn} className="action-btn">
+              Join Room
+            </button>
           </div>
         </div>
 
-        <div style={styles.bottomSection}>
-          <div style={styles.recentTransfers}>
-            <div style={styles.sectionHeader}>
-              <h2 style={styles.sectionTitle}>Recent Transfers</h2>
-              <Link to="/history" style={styles.viewAll}>
+        <div style={styles.bottomSection} className="bottom-section">
+          <div style={styles.recentTransfers} className="recent-transfers">
+            <div style={styles.sectionHeader} className="section-header">
+              <h2 style={styles.sectionTitle} className="section-title">
+                Recent Transfers
+              </h2>
+              <Link to="/history" style={styles.viewAll} className="view-all">
                 View All →
               </Link>
             </div>
@@ -199,11 +233,23 @@ export default function Dashboard() {
             ) : (
               <div style={styles.transferList}>
                 {recentTransfers.map((transfer, index) => (
-                  <div key={index} style={styles.transferItem}>
+                  <div
+                    key={index}
+                    style={styles.transferItem}
+                    className="transfer-item"
+                  >
                     <div style={styles.transferIcon}>📄</div>
-                    <div style={styles.transferInfo}>
-                      <div style={styles.transferName}>{transfer.name}</div>
-                      <div style={styles.transferDetails}>
+                    <div style={styles.transferInfo} className="transfer-info">
+                      <div
+                        style={styles.transferName}
+                        className="transfer-name"
+                      >
+                        {transfer.name}
+                      </div>
+                      <div
+                        style={styles.transferDetails}
+                        className="transfer-details"
+                      >
                         To: {transfer.to} • {transfer.size} • {transfer.date}
                       </div>
                     </div>
@@ -216,10 +262,12 @@ export default function Dashboard() {
             )}
           </div>
 
-          <div style={styles.activeRooms}>
-            <div style={styles.sectionHeader}>
-              <h2 style={styles.sectionTitle}>Active Rooms</h2>
-              <Link to="/my-rooms" style={styles.viewAll}>
+          <div style={styles.activeRooms} className="active-rooms">
+            <div style={styles.sectionHeader} className="section-header">
+              <h2 style={styles.sectionTitle} className="section-title">
+                Active Rooms
+              </h2>
+              <Link to="/my-rooms" style={styles.viewAll} className="view-all">
                 View All →
               </Link>
             </div>
@@ -234,14 +282,17 @@ export default function Dashboard() {
                     to={`/room/${room.code}`}
                     key={index}
                     style={styles.roomCard}
+                    className="room-card"
                   >
-                    <div style={styles.roomHeader}>
-                      <span style={styles.roomCode}>{room.code}</span>
-                      <span style={styles.roomExpires}>
+                    <div style={styles.roomHeader} className="room-header">
+                      <span style={styles.roomCode} className="room-code">
+                        {room.code}
+                      </span>
+                      <span style={styles.roomExpires} className="room-expires">
                         Expires in {room.expires}
                       </span>
                     </div>
-                    <div style={styles.roomMembers}>
+                    <div style={styles.roomMembers} className="room-members">
                       👥 {room.members} members
                     </div>
                   </Link>
@@ -361,10 +412,12 @@ const styles = {
   },
   main: {
     marginLeft: "240px",
-    padding: "40px",
+    padding: "80px",
     flex: 1,
     maxWidth: "1200px",
     width: "100%",
+    // background: "red",
+    boxSizing: "border-box",
   },
   header: {
     display: "flex",
@@ -486,6 +539,7 @@ const styles = {
     textDecoration: "none",
     border: "1px solid rgba(255,255,255,0.06)",
     transition: "all 0.3s",
+    display: "block",
   },
   roomHeader: {
     display: "flex",
@@ -499,158 +553,3 @@ const styles = {
   roomExpires: { fontSize: "12px", color: "#f59e0b" },
   roomMembers: { fontSize: "12px", color: "#64748b" },
 };
-
-// Mobile responsive styles using media queries
-const styleSheet = document.createElement("style");
-styleSheet.textContent = `
-  @media (max-width: 992px) {
-    .quickActions {
-      grid-template-columns: 1fr !important;
-    }
-    .bottomSection {
-      grid-template-columns: 1fr !important;
-    }
-  }
-
-  @media (max-width: 768px) {
-    .menuBtn {
-      display: block !important;
-    }
-    .sidebar {
-      transform: translateX(-100%);
-      width: 280px !important;
-    }
-    .sidebar.open {
-      transform: translateX(0);
-    }
-    .main {
-      margin-left: 0 !important;
-      padding: 20px 16px !important;
-    }
-    .header {
-      flex-direction: column !important;
-      align-items: flex-start !important;
-      padding-top: 10px !important;
-    }
-    .title {
-      font-size: 26px !important;
-    }
-    .headerActions {
-      align-self: flex-start !important;
-    }
-    .actionCard {
-      padding: 24px !important;
-    }
-    .actionTitle {
-      font-size: 18px !important;
-    }
-    .actionIcon {
-      font-size: 32px !important;
-    }
-    .welcome {
-      font-size: 15px !important;
-    }
-    .recentTransfers, .activeRooms {
-      padding: 18px !important;
-    }
-    .transferItem {
-      padding: 10px 12px !important;
-    }
-    .roomCard {
-      padding: 14px !important;
-    }
-    .actionBtn {
-      padding: 8px 20px !important;
-      font-size: 13px !important;
-    }
-    .sectionTitle {
-      font-size: 16px !important;
-    }
-    .viewAll {
-      font-size: 13px !important;
-    }
-  }
-
-  @media (max-width: 480px) {
-    .menuBtn {
-      top: 12px;
-      left: 12px;
-      font-size: 18px;
-      padding: 6px 12px;
-    }
-    .main {
-      padding: 16px 12px !important;
-    }
-    .title {
-      font-size: 22px !important;
-    }
-    .welcome {
-      font-size: 13px !important;
-    }
-    .headerActions {
-      padding: 6px 12px !important;
-    }
-    .onlineText {
-      font-size: 12px !important;
-    }
-    .actionCard {
-      padding: 18px !important;
-    }
-    .actionIcon {
-      font-size: 28px !important;
-    }
-    .actionTitle {
-      font-size: 16px !important;
-    }
-    .actionDesc {
-      font-size: 13px !important;
-    }
-    .actionBtn {
-      padding: 6px 16px !important;
-      font-size: 12px !important;
-    }
-    .recentTransfers, .activeRooms {
-      padding: 14px !important;
-      border-radius: 16px !important;
-    }
-    .transferItem {
-      padding: 8px 10px !important;
-      gap: 8px !important;
-    }
-    .transferName {
-      font-size: 13px !important;
-    }
-    .transferDetails {
-      font-size: 11px !important;
-    }
-    .transferIcon {
-      font-size: 18px !important;
-    }
-    .transferStatus {
-      font-size: 14px !important;
-    }
-    .roomCard {
-      padding: 12px !important;
-    }
-    .roomCode {
-      font-size: 13px !important;
-    }
-    .roomExpires {
-      font-size: 11px !important;
-    }
-    .roomMembers {
-      font-size: 11px !important;
-    }
-    .sectionTitle {
-      font-size: 15px !important;
-    }
-    .viewAll {
-      font-size: 12px !important;
-    }
-    .logoutBtn {
-      font-size: 13px !important;
-      padding: 10px 14px !important;
-    }
-  }
-`;
-document.head.appendChild(styleSheet);
