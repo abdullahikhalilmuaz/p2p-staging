@@ -37,7 +37,7 @@ export default function CreateRoom() {
   const handleCreateRoom = async () => {
     // Simulate room creation - Replace with actual API call
     try {
-      const res = await fetch("https://peerlink-backend-azpq.onrender.com/api/rooms", {
+      const res = await fetch("http://localhost:5000/api/rooms", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

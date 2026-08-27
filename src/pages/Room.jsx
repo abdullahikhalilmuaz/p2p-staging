@@ -1,13 +1,14 @@
 import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import io from "socket.io-client";
+import {
+  encryptChunk,
+  decryptChunk,
+  sha256,
+  generateFileKey,
+} from "../../src/utils/encryption";
 
-// FIX: backend URL now comes from an env var, with your Render URL as a fallback
-// so nothing breaks if the env var isn't set. On Vercel, set VITE_BACKEND_URL
-// in your project's Environment Variables to your Render backend URL.
-const BACKEND_URL =
-  import.meta.env.VITE_BACKEND_URL ||
-  "https://peerlink-backend-azpq.onrender.com";
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:5000";
 
 export default function Room() {
   const { roomCode } = useParams();
@@ -32,9 +33,7 @@ export default function Room() {
   const dataChannels = useRef({});
 
   const iceServers = [
-    {
-      urls: "stun:jb-turn1.xirsys.com",
-    },
+    { urls: "stun:jb-turn1.xirsys.com" },
     {
       username:
         "MjqyCxsmAcz0CQDjk2OZV30d7PIMzmD7KS9J9Zn7zb2mSobKu5gKNMQpON-zmRzQAAAAAGqJZ0BBYmR1bGxhaGk=",
@@ -51,17 +50,33 @@ export default function Room() {
   ];
 
   const setupDataChannel = (channel, peerId) => {
-    channel.onmessage = (event) => {
+    channel.onmessage = async (event) => {
       const data = JSON.parse(event.data);
+
       if (data.type === "file") {
-        console.log(`📥 Received chunk ${data.sequence}/${data.total}`);
+        console.log(
+          `📥 Received encrypted chunk ${data.sequence}/${data.total}`,
+        );
+
         if (!window.fileChunks) {
           window.fileChunks = [];
           window.fileName = data.filename;
           window.totalChunks = data.total;
         }
-        window.fileChunks.push(new Uint8Array(data.chunk));
+
+        // Decrypt chunk
+        if (!window.encryptionKey) {
+          window.encryptionKey = await generateFileKey();
+        }
+
+        const decrypted = await decryptChunk(
+          data.chunk,
+          window.encryptionKey,
+          data.iv,
+        );
+        window.fileChunks.push(decrypted);
         setProgress((window.fileChunks.length / window.totalChunks) * 100);
+
         if (data.sequence === data.total) {
           const totalLength = window.fileChunks.reduce(
             (acc, chunk) => acc + chunk.length,
@@ -73,16 +88,30 @@ export default function Room() {
             fileData.set(chunk, position);
             position += chunk.length;
           }
-          const blob = new Blob([fileData]);
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = window.fileName;
-          a.click();
-          alert(`File received: ${window.fileName}`);
+
+          // Verify SHA-256
+          const hash = await sha256(fileData);
+          const isValid = hash === window.fileHash;
+          console.log(
+            `🔐 File integrity: ${isValid ? "✅ VERIFIED" : "❌ FAILED"}`,
+          );
+
+          if (isValid) {
+            const blob = new Blob([fileData]);
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = window.fileName || "file.bin";
+            a.click();
+            alert(`✅ File received: ${window.fileName} (Integrity Verified)`);
+          } else {
+            alert(`❌ File integrity check failed for: ${window.fileName}`);
+          }
+
           window.fileChunks = null;
           window.fileName = null;
           window.totalChunks = null;
+          window.fileHash = null;
           setProgress(0);
           setIsTransferring(false);
         }
@@ -112,13 +141,6 @@ export default function Room() {
     }
     console.log("🔗 Connecting to peer:", peerId);
     const pc = new RTCPeerConnection({ iceServers });
-    // FIX: register the pc immediately, not after the async offer exchange.
-    // Previously this was only set at the end of the try block below, which
-    // left a window where an incoming offer from the same peer (glare) would
-    // create a second, separate RTCPeerConnection for the same peer ID —
-    // whichever one lost the race to write peerConnections.current[peerId]
-    // never got its remote description set, causing ICE candidates to pile
-    // up against a dead connection and eventually time out.
     peerConnections.current[peerId] = pc;
     const channel = pc.createDataChannel("fileTransfer");
     dataChannels.current[peerId] = channel;
@@ -175,6 +197,11 @@ export default function Room() {
     socketRef.current.on("existing-members", (memberIds) => {
       console.log("👥 Existing members:", memberIds);
       setMembers(memberIds);
+      memberIds.forEach((id) => {
+        if (id !== socketRef.current.id) {
+          setTimeout(() => connectToPeer(id), 500);
+        }
+      });
     });
 
     socketRef.current.on("user-joined", (peerId) => {
@@ -189,26 +216,12 @@ export default function Room() {
       const existingPc = peerConnections.current[from];
 
       if (existingPc) {
-        // FIX: glare — both peers tried to connect to each other at the same
-        // time, so we already have our own pc/offer out for `from`. Instead
-        // of just dropping their offer (which left the other side's pc
-        // permanently waiting on a remote description that never arrives),
-        // decide deterministically who backs off by comparing socket IDs.
-        // Both sides run this same comparison, so they always agree.
         const weArePolite = socketRef.current.id < from;
         if (!weArePolite) {
-          console.log(
-            "⏭️ Glare with",
-            from,
-            "- keeping our own offer, ignoring theirs",
-          );
+          console.log("⏭️ Glare with", from, "- keeping our own offer");
           return;
         }
-        console.log(
-          "🔁 Glare with",
-          from,
-          "- backing off, closing our offer and accepting theirs",
-        );
+        console.log("🔁 Glare with", from, "- backing off, accepting theirs");
         existingPc.close();
         delete peerConnections.current[from];
         delete dataChannels.current[from];
@@ -216,7 +229,7 @@ export default function Room() {
 
       console.log("📥 Offer from:", from);
       const pc = new RTCPeerConnection({ iceServers });
-      peerConnections.current[from] = pc; // register immediately, same reasoning as connectToPeer
+      peerConnections.current[from] = pc;
 
       pc.ondatachannel = (event) => {
         console.log("📦 Data channel from:", from);
@@ -279,24 +292,12 @@ export default function Room() {
       }
     });
 
-    // Wait for remote description before adding ICE candidates
     socketRef.current.on("ice-candidate", async ({ from, candidate }) => {
       const pc = peerConnections.current[from];
       if (!pc) return;
 
-      // FIX: original loop was missing braces, so `await`/`attempts++` ran
-      // outside the loop body — meaning the loop never actually waited and
-      // could spin forever (freezing the tab) if the remote description
-      // wasn't set yet. This is very likely to happen on a real deployment
-      // (network latency) even if it never showed up on localhost.
       let attempts = 0;
       while (!pc.remoteDescription && attempts < 100) {
-        console.log(
-          "ICE received from",
-          from,
-          "remoteDescription:",
-          !!pc.remoteDescription,
-        );
         await new Promise((resolve) => setTimeout(resolve, 100));
         attempts++;
       }
@@ -322,6 +323,7 @@ export default function Room() {
 
   const sendFile = () => {
     if (!file) return alert("Select a file");
+
     const channels = Object.values(dataChannels.current).filter(
       (ch) => ch.readyState === "open",
     );
@@ -329,40 +331,62 @@ export default function Room() {
       alert("No data channels open. Waiting for peers to connect...");
       return;
     }
+
     setIsTransferring(true);
     setTransferName(file.name);
-    console.log("📁 Sending file:", file.name, file.size, "bytes");
-    const CHUNK_SIZE = 16384;
-    const reader = new FileReader();
-    let offset = 0;
+    console.log("📁 Sending encrypted file:", file.name, file.size, "bytes");
 
-    reader.onload = (e) => {
-      const chunk = new Uint8Array(e.target.result);
-      const data = {
-        type: "file",
-        filename: file.name,
-        chunk: Array.from(chunk),
-        total: Math.ceil(file.size / CHUNK_SIZE),
-        sequence: Math.floor(offset / CHUNK_SIZE) + 1,
-      };
-      channels.forEach((ch) => ch.send(JSON.stringify(data)));
-      console.log(`📤 Sent chunk ${data.sequence}/${data.total}`);
-      setProgress((data.sequence / data.total) * 100);
-      offset += CHUNK_SIZE;
-      if (offset < file.size) {
+    // Generate encryption key
+    generateFileKey().then(async (key) => {
+      const CHUNK_SIZE = 16384;
+      const reader = new FileReader();
+      let offset = 0;
+
+      // Calculate SHA-256 hash
+      const fileBuffer = await file.arrayBuffer();
+      const hash = await sha256(new Uint8Array(fileBuffer));
+      console.log("📋 File SHA-256:", hash);
+      window.fileHash = hash;
+
+      const sendChunk = () => {
         const slice = file.slice(offset, offset + CHUNK_SIZE);
-        reader.readAsArrayBuffer(slice);
-      } else {
-        console.log("✅ File sent completely!");
-        setTimeout(() => {
-          setProgress(0);
-          setIsTransferring(false);
-        }, 2000);
-      }
-    };
+        const reader = new FileReader();
 
-    const firstSlice = file.slice(0, CHUNK_SIZE);
-    reader.readAsArrayBuffer(firstSlice);
+        reader.onload = async (e) => {
+          const chunk = new Uint8Array(e.target.result);
+
+          // Encrypt chunk
+          const encrypted = await encryptChunk(chunk, key);
+
+          const data = {
+            type: "file",
+            filename: file.name,
+            chunk: encrypted.data,
+            iv: encrypted.iv,
+            total: Math.ceil(file.size / CHUNK_SIZE),
+            sequence: Math.floor(offset / CHUNK_SIZE) + 1,
+          };
+
+          channels.forEach((ch) => ch.send(JSON.stringify(data)));
+          console.log(`📤 Sent encrypted chunk ${data.sequence}/${data.total}`);
+          setProgress((data.sequence / data.total) * 100);
+
+          offset += CHUNK_SIZE;
+          if (offset < file.size) {
+            sendChunk();
+          } else {
+            console.log("✅ File sent completely!");
+            setTimeout(() => {
+              setProgress(0);
+              setIsTransferring(false);
+            }, 2000);
+          }
+        };
+        reader.readAsArrayBuffer(slice);
+      };
+
+      sendChunk();
+    });
   };
 
   const sendMessage = (text) => {
@@ -374,39 +398,11 @@ export default function Room() {
   };
 
   return (
-    <div style={styles.container} className="room-page">
+    <div style={styles.container}>
       <style>{`
-        @media (max-width: 900px) {
-          .room-page { padding: 14px !important; }
-          .room-header { padding: 14px 16px !important; }
-          .room-main { gap: 16px !important; }
-        }
-        @media (max-width: 768px) {
-          .room-main {
-            display: flex !important;
-            flex-direction: column !important;
-          }
-          .room-left-panel,
-          .room-right-panel {
-            width: 100% !important;
-          }
-          .room-title { font-size: 20px !important; }
-          .room-header { flex-wrap: wrap !important; gap: 10px !important; }
-          .room-header-left { flex-wrap: wrap !important; gap: 12px !important; }
-        }
-        @media (max-width: 480px) {
-          .room-page { padding: 10px !important; }
-          .room-header {
-            flex-direction: column !important;
-            align-items: flex-start !important;
-          }
-          .room-member-item { flex-wrap: wrap !important; row-gap: 4px !important; }
-          .room-code-display { flex-wrap: wrap !important; }
-          .room-dropzone { padding: 18px !important; }
-          .room-send-btn { width: 100% !important; }
-          .room-chat-input { flex-wrap: wrap !important; }
-          .room-chat-text-field { width: 100% !important; flex: 1 1 100% !important; }
-        }
+        @media (max-width: 900px) { .room-page { padding: 14px !important; } .room-header { padding: 14px 16px !important; } .room-main { gap: 16px !important; } }
+        @media (max-width: 768px) { .room-main { display: flex !important; flex-direction: column !important; } .room-left-panel, .room-right-panel { width: 100% !important; } .room-title { font-size: 20px !important; } .room-header { flex-wrap: wrap !important; gap: 10px !important; } .room-header-left { flex-wrap: wrap !important; gap: 12px !important; } }
+        @media (max-width: 480px) { .room-page { padding: 10px !important; } .room-header { flex-direction: column !important; align-items: flex-start !important; } .room-member-item { flex-wrap: wrap !important; row-gap: 4px !important; } .room-code-display { flex-wrap: wrap !important; } .room-dropzone { padding: 18px !important; } .room-send-btn { width: 100% !important; } .room-chat-input { flex-wrap: wrap !important; } .room-chat-text-field { width: 100% !important; flex: 1 1 100% !important; } }
       `}</style>
       <div style={styles.header} className="room-header">
         <div style={styles.headerLeft} className="room-header-left">
@@ -605,53 +601,20 @@ const styles = {
     border: "1px solid rgba(255,255,255,0.06)",
     marginBottom: "24px",
   },
-  headerLeft: {
-    display: "flex",
-    alignItems: "center",
-    gap: "20px",
-  },
-  backBtn: {
-    color: "#94a3b8",
-    textDecoration: "none",
-    fontSize: "14px",
-  },
-  roomTitle: {
-    fontSize: "24px",
-    fontWeight: "700",
-    marginBottom: "4px",
-  },
-  roomSubtitle: {
-    fontSize: "13px",
-    color: "#94a3b8",
-  },
-  headerRight: {
-    display: "flex",
-    alignItems: "center",
-    gap: "8px",
-  },
-  onlineDot: {
-    color: "#10B981",
-    fontSize: "12px",
-  },
-  onlineText: {
-    fontSize: "14px",
-    color: "#94a3b8",
-  },
+  headerLeft: { display: "flex", alignItems: "center", gap: "20px" },
+  backBtn: { color: "#94a3b8", textDecoration: "none", fontSize: "14px" },
+  roomTitle: { fontSize: "24px", fontWeight: "700", marginBottom: "4px" },
+  roomSubtitle: { fontSize: "13px", color: "#94a3b8" },
+  headerRight: { display: "flex", alignItems: "center", gap: "8px" },
+  onlineDot: { color: "#10B981", fontSize: "12px" },
+  onlineText: { fontSize: "14px", color: "#94a3b8" },
   mainContent: {
     display: "grid",
     gridTemplateColumns: "300px 1fr",
     gap: "24px",
   },
-  leftPanel: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "16px",
-  },
-  rightPanel: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "16px",
-  },
+  leftPanel: { display: "flex", flexDirection: "column", gap: "16px" },
+  rightPanel: { display: "flex", flexDirection: "column", gap: "16px" },
   card: {
     background: "rgba(255,255,255,0.03)",
     backdropFilter: "blur(10px)",
@@ -665,11 +628,7 @@ const styles = {
     marginBottom: "12px",
     color: "#e2e8f0",
   },
-  memberList: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "8px",
-  },
+  memberList: { display: "flex", flexDirection: "column", gap: "8px" },
   memberItem: {
     display: "flex",
     alignItems: "center",
@@ -678,14 +637,8 @@ const styles = {
     background: "rgba(255,255,255,0.03)",
     borderRadius: "8px",
   },
-  memberStatus: {
-    fontSize: "10px",
-    color: "#10B981",
-  },
-  memberName: {
-    fontSize: "14px",
-    flex: 1,
-  },
+  memberStatus: { fontSize: "10px", color: "#10B981" },
+  memberName: { fontSize: "14px", flex: 1 },
   memberBadge: {
     fontSize: "11px",
     padding: "2px 10px",
@@ -696,34 +649,26 @@ const styles = {
   memberRole: {
     fontSize: "11px",
     color: "#64748b",
-    background: "rgba(124, 58, 237, 0.1)",
+    background: "rgba(124,58,237,0.1)",
     padding: "2px 10px",
     borderRadius: "50px",
   },
-  roomInfo: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "6px",
-  },
+  roomInfo: { display: "flex", flexDirection: "column", gap: "6px" },
   infoRow: {
     display: "flex",
     justifyContent: "space-between",
     fontSize: "13px",
   },
-  infoLabel: {
-    color: "#94a3b8",
-  },
-  infoValue: {
-    color: "#e2e8f0",
-  },
+  infoLabel: { color: "#94a3b8" },
+  infoValue: { color: "#e2e8f0" },
   roomCodeDisplay: {
     display: "flex",
     alignItems: "center",
     gap: "12px",
-    background: "rgba(124, 58, 237, 0.1)",
+    background: "rgba(124,58,237,0.1)",
     padding: "12px 16px",
     borderRadius: "12px",
-    border: "1px solid rgba(124, 58, 237, 0.2)",
+    border: "1px solid rgba(124,58,237,0.2)",
   },
   roomCodeText: {
     fontSize: "20px",
@@ -740,11 +685,7 @@ const styles = {
     fontSize: "16px",
     cursor: "pointer",
   },
-  transferArea: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "16px",
-  },
+  transferArea: { display: "flex", flexDirection: "column", gap: "16px" },
   dropZone: {
     border: "2px dashed rgba(255,255,255,0.1)",
     borderRadius: "12px",
@@ -753,19 +694,9 @@ const styles = {
     position: "relative",
     transition: "border-color 0.3s",
   },
-  dropIcon: {
-    fontSize: "40px",
-    marginBottom: "8px",
-  },
-  dropText: {
-    fontSize: "16px",
-    fontWeight: "500",
-    color: "#e2e8f0",
-  },
-  dropSubtext: {
-    fontSize: "13px",
-    color: "#94a3b8",
-  },
+  dropIcon: { fontSize: "40px", marginBottom: "8px" },
+  dropText: { fontSize: "16px", fontWeight: "500", color: "#e2e8f0" },
+  dropSubtext: { fontSize: "13px", color: "#94a3b8" },
   fileInput: {
     position: "absolute",
     top: 0,
@@ -785,15 +716,8 @@ const styles = {
     justifyContent: "space-between",
     marginBottom: "6px",
   },
-  progressName: {
-    fontSize: "13px",
-    color: "#e2e8f0",
-  },
-  progressPercent: {
-    fontSize: "13px",
-    fontWeight: "600",
-    color: "#7C3AED",
-  },
+  progressName: { fontSize: "13px", color: "#e2e8f0" },
+  progressPercent: { fontSize: "13px", fontWeight: "600", color: "#7C3AED" },
   progressBar: {
     width: "100%",
     height: "4px",
@@ -818,11 +742,7 @@ const styles = {
     cursor: "pointer",
     transition: "all 0.3s",
   },
-  chatArea: {
-    display: "flex",
-    flexDirection: "column",
-    height: "200px",
-  },
+  chatArea: { display: "flex", flexDirection: "column", height: "200px" },
   chatMessages: {
     flex: 1,
     overflowY: "auto",
@@ -839,10 +759,7 @@ const styles = {
     borderRadius: "8px",
     color: "#e2e8f0",
   },
-  chatInput: {
-    display: "flex",
-    gap: "8px",
-  },
+  chatInput: { display: "flex", gap: "8px" },
   chatTextField: {
     flex: 1,
     background: "rgba(255,255,255,0.05)",
