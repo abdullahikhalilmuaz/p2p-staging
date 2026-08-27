@@ -16,14 +16,17 @@ export default function JoinRoom() {
     }
 
     try {
-      const res = await fetch("http://localhost:5000/api/rooms/join", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
+      const res = await fetch(
+        "https://peerlink-backend-azpq.onrender.com/api/rooms/join",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ roomCode: roomCode.trim().toUpperCase() }),
         },
-        body: JSON.stringify({ roomCode: roomCode.trim().toUpperCase() }),
-      });
+      );
       const data = await res.json();
 
       if (data.success) {

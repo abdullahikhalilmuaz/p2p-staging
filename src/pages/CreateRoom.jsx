@@ -37,24 +37,27 @@ export default function CreateRoom() {
   const handleCreateRoom = async () => {
     // Simulate room creation - Replace with actual API call
     try {
-      const res = await fetch("http://localhost:5000/api/rooms", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
+      const res = await fetch(
+        "https://peerlink-backend-azpq.onrender.com/api/rooms",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            name: roomName || "Untitled Room",
+            expiryHours:
+              expiry === "1 Hour"
+                ? 1
+                : expiry === "24 Hours"
+                  ? 24
+                  : expiry === "7 Days"
+                    ? 168
+                    : 720,
+          }),
         },
-        body: JSON.stringify({
-          name: roomName || "Untitled Room",
-          expiryHours:
-            expiry === "1 Hour"
-              ? 1
-              : expiry === "24 Hours"
-                ? 24
-                : expiry === "7 Days"
-                  ? 168
-                  : 720,
-        }),
-      });
+      );
       const data = await res.json();
       if (data.success) {
         setRoomCode(data.room.roomCode);

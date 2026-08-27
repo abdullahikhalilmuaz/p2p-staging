@@ -8,7 +8,9 @@ import {
   generateFileKey,
 } from "../../src/utils/encryption";
 
-const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:5000";
+const BACKEND_URL =
+  import.meta.env.VITE_BACKEND_URL ||
+  "https://peerlink-backend-azpq.onrender.com";
 
 export default function Room() {
   const { roomCode } = useParams();
